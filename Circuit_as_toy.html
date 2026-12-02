@@ -1,0 +1,2946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Circuit Adventure Track — Electric Potential & Energy Conversion (HKDSE S5 Physics)</title>
+
+  <!-- Three.js Global UMD Bundle (Works on Google Sites, iPads, Safari & Local Files) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (typeof window.THREE === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
+  <script>
+    if (typeof window.THREE === 'undefined') {
+      document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
+
+  <!-- MathJax 3 for LaTeX Rendering -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' },
+      startup: { typeset: true }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #f4f7fb;
+      --bg-panel: #ffffff;
+      --bg-card: #f8fafc;
+      --border-light: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --accent-blue: #0284c7;
+      --accent-green: #16a34a;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --shadow-soft: 0 4px 16px rgba(15, 23, 42, 0.07);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 408px;
+      grid-template-rows: auto minmax(520px, 1fr);
+      min-height: 100vh;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    @media (min-width: 981px) {
+      .app-shell { height: 100vh; max-height: 100vh; }
+    }
+
+    .top-header {
+      grid-column: 1 / -1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand-title { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .brand-title h1 { font-size: 1.08rem; font-weight: 700; color: #0f172a; }
+    .brand-subtitle { font-size: 0.8rem; color: var(--text-muted); }
+
+    .telemetry-strip { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .stat-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .stat-pill .label { color: var(--text-muted); font-weight: 600; }
+    .stat-pill .val { font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+    .stat-pill.green .val { color: var(--accent-green); }
+    .stat-pill.blue .val  { color: var(--accent-blue); }
+    .stat-pill.amber .val { color: var(--accent-amber); }
+    .stat-pill.red .val   { color: var(--accent-red); }
+
+    /* Explicit 3D Viewport Wrapper */
+    .viewport-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 500px;
+      height: 100%;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 60%, #f8fafc 100%);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+    }
+
+    #simCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    #simCanvas:active { cursor: grabbing; }
+
+    .canvas-status {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0f172a;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    .canvas-toolbar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      z-index: 10;
+      max-width: calc(100% - 20px);
+    }
+
+    .tool-btn {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .tool-btn:hover { background: #ffffff; border-color: var(--accent-blue); color: var(--accent-blue); }
+    .tool-btn.active { background: var(--accent-blue); color: #ffffff; border-color: var(--accent-blue); }
+
+    /* Heatmap Legend — HIDDEN unless Potential Heatmap is selected */
+    .canvas-legend {
+      display: none;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.71rem;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      width: 168px;
+      pointer-events: none;
+    }
+    .canvas-legend.visible { display: block; }
+    .legend-title { font-weight: 700; margin-bottom: 4px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .gradient-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #2563eb 0%, #06b6d4 35%, #facc15 70%, #ef4444 100%);
+      margin-bottom: 3px;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    .legend-labels { display: flex; justify-content: space-between; color: var(--text-muted); font-weight: 600; font-size: 0.67rem; }
+
+    .hint-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .node-label-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+    .node-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      transition: opacity 0.15s;
+    }
+    .node-tag.high  { border-color: #ef4444; color: #b91c1c; }
+    .node-tag.mid   { border-color: #eab308; color: #854d0e; background: rgba(254, 249, 195, 0.96); }
+    .node-tag.zero  { border-color: #2563eb; color: #1d4ed8; }
+    .node-tag.bat   { border-color: #16a34a; color: #15803d; }
+    .node-tag.intR  { border-color: #ea580c; color: #9a3412; background: rgba(255, 237, 213, 0.96); }
+    .node-tag.split { border-color: #7c3aed; color: #5b21b6; background: rgba(243, 232, 255, 0.95); }
+    .node-tag.gap   { border-color: #dc2626; color: #991b1b; background: rgba(254, 226, 226, 0.97); }
+
+    /* Right Sidebar */
+    .side-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #f1f5f9;
+      padding: 5px;
+      gap: 5px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: #ffffff; color: var(--accent-blue); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .panel-scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 11px; }
+    .card-title { font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; }
+
+    .switch-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 2px solid #eab308;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s;
+    }
+    .switch-btn.closed { background: #fef9c3; color: #854d0e; border-color: #eab308; }
+    .switch-btn.open   { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+
+    .sub-toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+    .sub-opt {
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .sub-opt.active { border-color: var(--accent-blue); background: #e0f2fe; color: #0369a1; }
+
+    .mode-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mode-opt {
+      padding: 7px 5px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .mode-opt.active { border-color: var(--accent-blue); background: #e0f2fe; color: #0369a1; }
+
+    .schematic-box { margin-top: 8px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px; }
+    #schematicCanvas { width: 100%; height: 92px; display: block; }
+
+    .topology-note {
+      font-size: 0.72rem;
+      color: #334155;
+      margin-top: 5px;
+      line-height: 1.38;
+      background: #f1f5f9;
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    .slider-group { margin-bottom: 9px; }
+    .slider-group:last-child { margin-bottom: 0; }
+    .slider-header { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 3px; }
+    .slider-header span.name { font-weight: 600; color: #334155; }
+    .slider-header span.readout { font-weight: 700; color: var(--accent-blue); font-variant-numeric: tabular-nums; }
+
+    input[type="range"] {
+      width: 100%;
+      height: 7px;
+      border-radius: 5px;
+      background: #cbd5e1;
+      outline: none;
+      cursor: pointer;
+      accent-color: var(--accent-blue);
+    }
+    input[type="range"].green-slider { accent-color: var(--accent-green); }
+    input[type="range"].red-slider   { accent-color: var(--accent-red); }
+    input[type="range"].amber-slider { accent-color: var(--accent-amber); }
+
+    .graph-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
+    #potentialGraph { width: 100%; height: 185px; display: block; }
+
+    .power-row { margin-top: 7px; font-size: 0.76rem; }
+    .power-row-top { display: flex; justify-content: space-between; margin-bottom: 3px; font-weight: 600; }
+    .bar-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; display: flex; }
+    .bar-fill-useful { background: #10b981; height: 100%; transition: width 0.2s; }
+    .bar-fill-heat   { background: #f97316; height: 100%; transition: width 0.2s; }
+
+    .edu-section h3 { font-size: 0.88rem; color: #0f172a; margin-bottom: 6px; border-left: 3px solid var(--accent-blue); padding-left: 8px; }
+    .edu-section p, .edu-section li { font-size: 0.8rem; line-height: 1.5; color: #334155; margin-bottom: 6px; }
+    .edu-section ul { padding-left: 18px; margin-bottom: 6px; }
+
+    .misconception-alert {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.78rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    .formula-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 10px; margin: 5px 0; font-size: 0.81rem; overflow-x: auto; }
+
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; grid-template-rows: auto 500px auto; height: auto; max-height: none; }
+      .viewport-wrapper { height: 500px; min-height: 440px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Header & Live Physics Telemetry -->
+  <header class="top-header">
+    <div class="brand-title">
+      <span class="brand-badge">HKDSE S5 PHYSICS</span>
+      <div>
+        <h1>3D Circuit Adventure Track: Electric Potential &amp; Energy Conversion</h1>
+        <div class="brand-subtitle">Cutaway Battery Elevator ($\varepsilon, r$) &nbsp;|&nbsp; Car-Driven Ramp Turbines ($R_1, R_2$) &nbsp;|&nbsp; Series &amp; Parallel</div>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div class="stat-pill green">
+        <span class="label">e.m.f. $\varepsilon$:</span>
+        <span class="val" id="hudEmf">6.0 V</span>
+      </div>
+      <div class="stat-pill blue">
+        <span class="label">Terminal $V_{\text{AB}}$:</span>
+        <span class="val" id="hudVterm">6.00 V</span>
+      </div>
+      <div class="stat-pill amber">
+        <span class="label">Main Current $I$:</span>
+        <span class="val" id="hudCurrent">1.50 A</span>
+      </div>
+      <div class="stat-pill red">
+        <span class="label">Source Power $P_{\text{src}}$:</span>
+        <span class="val" id="hudPower">9.00 W</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Explicit 3D Canvas Viewport -->
+  <main class="viewport-wrapper" id="viewportContainer">
+    <canvas id="simCanvas"></canvas>
+    <div class="canvas-status" id="canvasStatus">Initializing 3D Circuit Adventure Track...</div>
+
+    <div class="canvas-toolbar">
+      <button class="tool-btn active" id="btnColorToy" title="Classic Adventure Toy Plastic Colours">Toy Colours</button>
+      <button class="tool-btn" id="btnColorHeat" title="Colour Track by Electric Potential V(s)">Potential Heatmap</button>
+      <button class="tool-btn active" id="btnShowTags">3D $V$ Labels</button>
+      <button class="tool-btn" id="btnCamIso">Isometric</button>
+      <button class="tool-btn" id="btnCamBat" title="Zoom into Cutaway Battery Elevator & Internal Drag Wheel">Battery Inside</button>
+      <button class="tool-btn" id="btnCamSide">Side ($V$ Profile)</button>
+      <button class="tool-btn" id="btnCamTop">Top Plan</button>
+    </div>
+
+    <!-- ONLY VISIBLE WHEN POTENTIAL HEATMAP IS SELECTED -->
+    <div class="canvas-legend" id="heatmapLegend">
+      <div class="legend-title">
+        <span>Potential $V(s)$</span>
+        <span id="legendMaxV">6.0 V</span>
+      </div>
+      <div class="gradient-bar"></div>
+      <div class="legend-labels">
+        <span>0 V</span>
+        <span>Mid V</span>
+        <span>Peak &varepsilon;</span>
+      </div>
+    </div>
+
+    <!-- Floating 3D Potential & Junction Node Badges -->
+    <div class="node-label-layer" id="nodeLabelLayer">
+      <div class="node-tag bat" id="tagPeak">Lift &varepsilon; = 6.0 V</div>
+      <div class="node-tag intR" id="tagIntR" style="display:none;">Internal Drag: -Ir</div>
+      <div class="node-tag high" id="tagTerm">+ Terminal: 6.00 V</div>
+      <div class="node-tag gap" id="tagOpenGap" style="display:none;">Open Gap &Delta;V = 6.0 V</div>
+      <div class="node-tag high" id="tagAfterSw">6.00 V</div>
+      <div class="node-tag mid" id="tagMid" style="display:none;">V_mid = 3.00 V</div>
+      <div class="node-tag split" id="tagSplit" style="display:none;">Split: I = I1 + I2</div>
+      <div class="node-tag split" id="tagMerge" style="display:none;">Merge: I1 + I2 = I</div>
+      <div class="node-tag zero" id="tagZero">- Earth 0 V</div>
+    </div>
+
+    <div class="hint-badge">
+      Drag to orbit &bull; Scroll / Pinch to zoom &bull; Click "Battery Inside" to inspect the internal drag wheel!
+    </div>
+  </main>
+
+  <!-- Right Control & Educational Sidebar -->
+  <aside class="side-panel">
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="tabControls">Toy Controls</button>
+      <button class="tab-btn" data-tab="tabGraph">V–s Graph &amp; Power</button>
+      <button class="tab-btn" data-tab="tabPhysics">Physics Guide</button>
+    </nav>
+
+    <div class="panel-scroll">
+      <!-- TAB 1: Interactive Circuit & Toy Controls -->
+      <div class="tab-pane active" id="tabControls">
+        <div class="card">
+          <div class="card-title">
+            <span>1. Switch &amp; Circuit Connection Mode</span>
+          </div>
+          <button class="switch-btn closed" id="btnSwitchToggle">
+            <span id="switchStatusText">&#9889; Switch CLOSED (Drawbridge Down)</span>
+            <span style="font-size:0.72rem; opacity:0.85;">Yellow Button</span>
+          </button>
+
+          <div class="sub-toggle-row" title="Choose how the 3D ramps behave when the drawbridge opens">
+            <button class="sub-opt active" data-openmode="deenergize">Open View: Keep Ramps Up (Drain Car Energy)</button>
+            <button class="sub-opt" data-openmode="hydraulic">Open View: Smooth Hydraulic V=0 Glide</button>
+          </div>
+
+          <div style="margin-top: 9px; font-size: 0.76rem; font-weight: 600; color: #475569; margin-bottom: 5px;">
+            Circuit Topology (Grey T-Lever on Board):
+          </div>
+          <div class="mode-selector">
+            <button class="mode-opt active" data-mode="single">Single Load<br><small>($R_1$ Only)</small></button>
+            <button class="mode-opt" data-mode="series">Series Staircase<br><small>($R_1 + R_2$)</small></button>
+            <button class="mode-opt" data-mode="parallel">Parallel Fork<br><small>($R_1 \parallel R_2$)</small></button>
+          </div>
+
+          <div class="schematic-box">
+            <canvas id="schematicCanvas" width="350" height="92"></canvas>
+          </div>
+          <div class="topology-note" id="topologyNote">
+            <strong>Single Load:</strong> Every car drops the full terminal voltage across $R_1$, pushing the Helicopter Paddlewheel.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Cutaway Battery Housing (Elevator + Internal $r$)</span>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="name">Chemical Elevator e.m.f. ($\varepsilon$):</span>
+              <span class="readout" id="valEmf">6.0 V</span>
+            </div>
+            <input type="range" class="green-slider" id="sliderEmf" min="1.5" max="12.0" step="0.5" value="6.0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="name">&#9881;&#65039; Elevator Internal Drag Wheel ($r$):</span>
+              <span class="readout" id="valIntR">0.0 &Omega;</span>
+            </div>
+            <input type="range" class="amber-slider" id="sliderIntR" min="0.0" max="2.0" step="0.2" value="0.0" />
+          </div>
+          <div style="font-size:0.72rem; color:#475569; margin-top:4px; line-height:1.38;">
+            Inside the battery casing, cars must push an <strong>internal drag gear ($r$)</strong> before reaching the gold <strong>$+$ terminal</strong>:<br>
+            Lost Volts $Ir =$ <strong style="color:#ea580c;" id="inlineLostV">0.00 V</strong> &nbsp;&bull;&nbsp; Exit $V_{\text{terminal}} =$ <strong style="color:#0284c7;" id="inlineVterm">6.00 V</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. External Car-Driven Ramp Turbines</span>
+            <span style="font-size:0.73rem; color:#dc2626; font-weight:700;">Work + Heat</span>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="name">&#128641; Load 1: Helicopter Turbine ($R_1$):</span>
+              <span class="readout" id="valR1">4.0 &Omega;</span>
+            </div>
+            <input type="range" id="sliderR1" min="1.5" max="10.0" step="0.5" value="4.0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="name">Motor Efficiency ($\eta_1$, Rotor vs Heat):</span>
+              <span class="readout" id="valEta1">80%</span>
+            </div>
+            <input type="range" class="green-slider" id="sliderEta1" min="20" max="100" step="5" value="80" />
+          </div>
+
+          <div id="load2Controls" style="display:none; border-top:1px dashed #cbd5e1; padding-top:9px; margin-top:9px;">
+            <div class="slider-group">
+              <div class="slider-header">
+                <span class="name">&#128161; Load 2: Dynamo Lamp Gate ($R_2$):</span>
+                <span class="readout" id="valR2">6.0 &Omega;</span>
+              </div>
+              <input type="range" class="red-slider" id="sliderR2" min="1.5" max="10.0" step="0.5" value="6.0" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <span class="name">Lamp Efficiency ($\eta_2$, Light vs Heat):</span>
+                <span class="readout" id="valEta2">65%</span>
+              </div>
+              <input type="range" class="green-slider" id="sliderEta2" min="10" max="100" step="5" value="65" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Quick Classroom Demonstrations (6V)</span></div>
+          <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            <button class="tool-btn" id="presetDefault">6V Ideal Battery</button>
+            <button class="tool-btn" id="presetIntRes">Internal Drag Wheel (r=1.4&Omega;)</button>
+            <button class="tool-btn" id="presetDivider">Series Staircase (1:2)</button>
+            <button class="tool-btn" id="presetParallel">Parallel Fork (3&Omega; || 6&Omega;)</button>
+            <button class="tool-btn" id="presetOpenSw">Open Switch Demo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Live V-s Graph & Energy Conversion Meters -->
+      <div class="tab-pane" id="tabGraph">
+        <div class="card">
+          <div class="card-title">
+            <span>Electric Potential $V(s)$ Around Circuit Loop</span>
+          </div>
+          <div class="graph-box">
+            <canvas id="potentialGraph" width="350" height="185"></canvas>
+          </div>
+          <div style="font-size:0.73rem; color:#475569; margin-top:6px; line-height:1.4;">
+            Notice the two stages inside the green battery zone: chemical lift $+\varepsilon$ up to peak, followed immediately by internal drag loss $-Ir$ before the $+$ terminal!
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Energy &amp; Power Conversion Breakdown</span>
+            <span style="font-size:0.73rem; color:#0284c7;">$P = VI$</span>
+          </div>
+
+          <div style="font-size:0.77rem; margin-bottom:8px; color:#334155;">
+            <div><strong>Equivalent External Resistance ($R_{\text{eq}}$):</strong> <span id="statReq">4.00 &Omega;</span></div>
+            <div id="branchCurrentRow" style="display:none; margin-top:3px; color:#5b21b6; font-weight:600;">
+              Junction KCL: $I =$ <span id="statItot">3.00 A</span> $= I_1$ (<span id="statI1">2.00 A</span>) $+ I_2$ (<span id="statI2">1.00 A</span>)
+            </div>
+          </div>
+
+          <div class="power-row">
+            <div class="power-row-top">
+              <span>&#128641; Load 1 (Helicopter Gate): <strong id="p1Total">9.00 W</strong> ($V_1 = $ <span id="v1Read">6.00 V</span>)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-useful" id="barP1Useful" style="width:80%;"></div>
+              <div class="bar-fill-heat" id="barP1Heat" style="width:20%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.71rem; color:#64748b; margin-top:2px;">
+              <span>Useful Rotor Mech: <strong style="color:#059669;" id="p1Useful">7.20 W</strong></span>
+              <span>Brake Coil Heat: <strong style="color:#ea580c;" id="p1Heat">1.80 W</strong></span>
+            </div>
+          </div>
+
+          <div class="power-row" id="p2Container" style="display:none; margin-top:12px;">
+            <div class="power-row-top">
+              <span>&#128161; Load 2 (Dynamo Lamp Gate): <strong id="p2Total">0.00 W</strong> ($V_2 = $ <span id="v2Read">0.00 V</span>)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-useful" id="barP2Useful" style="width:65%;"></div>
+              <div class="bar-fill-heat" id="barP2Heat" style="width:35%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.71rem; color:#64748b; margin-top:2px;">
+              <span>Useful Light Output: <strong style="color:#059669;" id="p2Useful">0.00 W</strong></span>
+              <span>Dynamo Coil Heat: <strong style="color:#ea580c;" id="p2Heat">0.00 W</strong></span>
+            </div>
+          </div>
+
+          <div class="power-row" style="margin-top:12px; border-top:1px dashed #cbd5e1; padding-top:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
+              <span>&#9881;&#65039; Battery Internal Drag Heat ($P_r = I^2 r$):</span>
+              <strong style="color:#ea580c;" id="prRead">0.00 W</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Educational Content & HKDSE Physics Notes -->
+      <div class="tab-pane" id="tabPhysics">
+        <div class="card edu-section">
+          <h3>Inside the Battery: Elevator ($\varepsilon$) &amp; Internal Drag ($r$)</h3>
+          <ul>
+            <li><strong>Chemical Elevator ($\varepsilon$):</strong> Lifts each unit-charge car ($\Delta Q$) from $0\text{ V}$ up to $\varepsilon = 6.0\text{ V}$.</li>
+            <li><strong>Internal Resistance Drag Wheel ($r$):</strong> Housed <em>inside</em> the translucent battery shell right after the elevator peak! When $r > 0$ and current flows, cars must push through this stiff copper drag wheel just to exit the gold <strong>$+$ terminal</strong>, losing potential $Ir$ as internal battery heat ($P_r = I^2 r$):
+              <div class="formula-card">$$V_{\text{terminal}} = \varepsilon - Ir, \qquad P_{\text{source}} = \varepsilon I = V_{\text{terminal}}I + I^2 r$$</div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card edu-section">
+          <h3>Open Switch Behaviour ($I = 0$)</h3>
+          <ul>
+            <li><strong>Why Energy Drops to Zero After an Open Switch:</strong> Lifting the yellow drawbridge breaks the conducting loop ($I = 0$ everywhere). Cars stop pushing both the internal battery drag wheel ($Ir = 0 \implies V_+ = \varepsilon$) and the external load turbines ($V_{\text{load}} = IR = 0$).</li>
+            <li>Use the <strong>Open View</strong> toggle to compare keeping the 3D toy ramps intact (watching car energy columns drain smoothly to $0\text{ V}$ while a $6\text{ V}$ barrier glows across the open gap) vs. watching hydraulic pistons smoothly lower the post-switch track to $0\text{ V}$!</li>
+          </ul>
+        </div>
+
+        <div class="misconception-alert">
+          <strong>&#9888;&#65039; Constant Drift Speed Safeguard:</strong><br>
+          Load paddlewheels brake the cars so they descend at steady drift speed ($v_d \propto I$, $\Delta\text{K.E.} = 0$), converting 100% of lost electric P.E. into rotor motion, light, and heat!
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function() {
+  const statusEl = document.getElementById('canvasStatus');
+
+  if (typeof THREE === 'undefined') {
+    statusEl.textContent = 'Error: Three.js library could not be loaded. Please check internet connection.';
+    statusEl.style.color = '#dc2626';
+    return;
+  }
+
+  try {
+    // ============================================================================
+    // 1. ZERO-DEPENDENCY ORBIT CONTROLS
+    // ============================================================================
+    class SimpleOrbitControls {
+      constructor(camera, domElement) {
+        this.camera = camera;
+        this.domElement = domElement;
+        this.target = new THREE.Vector3(0.2, 1.6, -0.4);
+        this.desiredTarget = this.target.clone();
+
+        this.spherical = new THREE.Spherical();
+        this.targetSpherical = new THREE.Spherical();
+        this.syncFromCamera();
+
+        this.minDistance = 7;
+        this.maxDistance = 44;
+        this.minPolarAngle = 0.08;
+        this.maxPolarAngle = Math.PI * 0.47;
+        this.damping = 0.12;
+
+        this.isDragging = false;
+        this.mode = 'rotate';
+        this.prevPos = { x: 0, y: 0 };
+        this.pinchDist = 0;
+
+        this._bindEvents();
+      }
+
+      syncFromCamera() {
+        const offset = new THREE.Vector3().subVectors(this.camera.position, this.target);
+        this.spherical.setFromVector3(offset);
+        this.targetSpherical.copy(this.spherical);
+      }
+
+      setPreset(posX, posY, posZ, tx, ty, tz) {
+        this.desiredTarget.set(tx, ty, tz);
+        const offset = new THREE.Vector3(posX - tx, posY - ty, posZ - tz);
+        this.targetSpherical.setFromVector3(offset);
+      }
+
+      _bindEvents() {
+        const el = this.domElement;
+        el.addEventListener('contextmenu', e => e.preventDefault());
+
+        el.addEventListener('mousedown', e => {
+          this.isDragging = true;
+          this.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
+          this.prevPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mousemove', e => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.prevPos.x;
+          const dy = e.clientY - this.prevPos.y;
+          this.prevPos = { x: e.clientX, y: e.clientY };
+
+          if (this.mode === 'rotate') {
+            this.targetSpherical.theta -= dx * 0.007;
+            this.targetSpherical.phi = Math.max(
+              this.minPolarAngle,
+              Math.min(this.maxPolarAngle, this.targetSpherical.phi - dy * 0.007)
+            );
+          } else {
+            const panScale = this.targetSpherical.radius * 0.0012;
+            const right = new THREE.Vector3();
+            const up = new THREE.Vector3(0, 1, 0);
+            this.camera.getWorldDirection(right);
+            right.cross(up).normalize();
+            this.desiredTarget.addScaledVector(right, -dx * panScale);
+            this.desiredTarget.y = Math.max(-1, Math.min(6, this.desiredTarget.y + dy * panScale));
+          }
+        });
+
+        window.addEventListener('mouseup', () => { this.isDragging = false; });
+
+        el.addEventListener('wheel', e => {
+          e.preventDefault();
+          const factor = e.deltaY > 0 ? 1.08 : 0.92;
+          this.targetSpherical.radius = Math.max(
+            this.minDistance,
+            Math.min(this.maxDistance, this.targetSpherical.radius * factor)
+          );
+        }, { passive: false });
+
+        el.addEventListener('touchstart', e => {
+          if (e.touches.length === 1) {
+            this.isDragging = true;
+            this.prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          } else if (e.touches.length === 2) {
+            this.isDragging = false;
+            this.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchmove', e => {
+          e.preventDefault();
+          if (e.touches.length === 1 && this.isDragging) {
+            const dx = e.touches[0].clientX - this.prevPos.x;
+            const dy = e.touches[0].clientY - this.prevPos.y;
+            this.prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            this.targetSpherical.theta -= dx * 0.0075;
+            this.targetSpherical.phi = Math.max(
+              this.minPolarAngle,
+              Math.min(this.maxPolarAngle, this.targetSpherical.phi - dy * 0.0075)
+            );
+          } else if (e.touches.length === 2 && this.pinchDist > 0) {
+            const newDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const scale = this.pinchDist / Math.max(10, newDist);
+            this.pinchDist = newDist;
+            this.targetSpherical.radius = Math.max(
+              this.minDistance,
+              Math.min(this.maxDistance, this.targetSpherical.radius * scale)
+            );
+          }
+        }, { passive: false });
+
+        el.addEventListener('touchend', () => { this.isDragging = false; });
+      }
+
+      update() {
+        this.target.lerp(this.desiredTarget, this.damping);
+        this.spherical.radius += (this.targetSpherical.radius - this.spherical.radius) * this.damping;
+        this.spherical.phi += (this.targetSpherical.phi - this.spherical.phi) * this.damping;
+        this.spherical.theta += (this.targetSpherical.theta - this.spherical.theta) * this.damping;
+
+        const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+        this.camera.position.copy(this.target).add(offset);
+        this.camera.lookAt(this.target);
+      }
+    }
+
+    // ============================================================================
+    // 2. PIECEWISE CIRCUIT PATH CLASS (Zero Overshoot)
+    // ============================================================================
+    class PiecewiseCircuitPath {
+      constructor(points, closed) {
+        this.pts = points.slice();
+        if (closed && points.length > 1) this.pts.push(points[0].clone());
+        this.closed = !!closed;
+        this.cumLen = [0];
+        this.segTan = [];
+        let total = 0;
+
+        for (let i = 0; i < this.pts.length - 1; i++) {
+          const d = this.pts[i].distanceTo(this.pts[i + 1]);
+          total += d;
+          this.cumLen.push(total);
+          const t = new THREE.Vector3().subVectors(this.pts[i + 1], this.pts[i]);
+          if (t.lengthSq() > 1e-8) t.normalize();
+          else t.set(0, 0, 1);
+          this.segTan.push(t);
+        }
+        this.totalLength = Math.max(0.001, total);
+      }
+
+      getLength() { return this.totalLength; }
+
+      _findSeg(s) {
+        let lo = 0, hi = this.cumLen.length - 2;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (this.cumLen[mid] <= s) lo = mid;
+          else hi = mid - 1;
+        }
+        return lo;
+      }
+
+      getPointAtLength(s) {
+        if (this.closed) s = ((s % this.totalLength) + this.totalLength) % this.totalLength;
+        else s = Math.max(0, Math.min(this.totalLength, s));
+        const idx = this._findSeg(s);
+        const l0 = this.cumLen[idx];
+        const segL = Math.max(1e-6, this.cumLen[idx + 1] - l0);
+        return new THREE.Vector3().lerpVectors(this.pts[idx], this.pts[idx + 1], (s - l0) / segL);
+      }
+
+      getTangentAtLength(s) {
+        if (this.closed) s = ((s % this.totalLength) + this.totalLength) % this.totalLength;
+        else s = Math.max(0, Math.min(this.totalLength, s));
+        const idx = this._findSeg(s);
+        const l0 = this.cumLen[idx];
+        const segL = Math.max(1e-6, this.cumLen[idx + 1] - l0);
+        const distFromStart = s - l0;
+        const distToEnd = segL - distFromStart;
+        const blendZone = Math.min(0.35, segL * 0.4);
+
+        const curTan = this.segTan[idx];
+        const nSeg = this.segTan.length;
+        if (distFromStart < blendZone && (this.closed || idx > 0)) {
+          const prevTan = this.segTan[(idx - 1 + nSeg) % nSeg];
+          const w = 0.5 + 0.5 * (distFromStart / Math.max(1e-5, blendZone));
+          return new THREE.Vector3().lerpVectors(prevTan, curTan, w).normalize();
+        }
+        if (distToEnd < blendZone && (this.closed || idx < nSeg - 1)) {
+          const nextTan = this.segTan[(idx + 1) % nSeg];
+          const w = 0.5 + 0.5 * (distToEnd / Math.max(1e-5, blendZone));
+          return new THREE.Vector3().lerpVectors(nextTan, curTan, w).normalize();
+        }
+        return curTan.clone();
+      }
+
+      getPointAt(u) { return this.getPointAtLength(u * this.totalLength); }
+      getTangentAt(u) { return this.getTangentAtLength(u * this.totalLength); }
+    }
+
+    function makeArcXZ(cx, cz, r, a0, a1, y0, y1, steps) {
+      const arr = [];
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        const a = a0 + (a1 - a0) * f;
+        const y = y0 + (y1 - y0) * f;
+        arr.push(new THREE.Vector3(cx + r * Math.cos(a), y, cz + r * Math.sin(a)));
+      }
+      return arr;
+    }
+
+    function appendUniquePts(target, pts) {
+      for (let i = 0; i < pts.length; i++) {
+        if (target.length === 0 || target[target.length - 1].distanceTo(pts[i]) > 0.02) {
+          target.push(pts[i]);
+        }
+      }
+    }
+
+    // ============================================================================
+    // 3. SIMULATION STATE & PHYSICS ENGINE (Default emf = 6.0 V)
+    // ============================================================================
+    const state = {
+      emf: 6.0,
+      r: 0.0,
+      R1: 4.0,
+      R2: 6.0,
+      eta1: 0.80,
+      eta2: 0.65,
+      switchClosed: true,
+      openMode: 'deenergize',
+      mode: 'single',
+      heatmapMode: false,
+      showTags: true,
+
+      closedI: 1.5,
+      closedVterm: 6.0,
+      closedVmid: 0.0,
+
+      Req: 4.0,
+      I: 1.5,
+      I1: 1.5,
+      I2: 0.0,
+      Vpeak: 6.0,
+      Vterm: 6.0,
+      Vlost: 0.0,
+      VafterSw: 6.0,
+      Vmid: 0.0,
+      V1: 6.0,
+      V2: 0.0,
+      Psrc: 9.0,
+      Pr: 0.0,
+      P1: 9.0,
+      P1_useful: 7.2,
+      P1_heat: 1.8,
+      P2: 0.0,
+      P2_useful: 0.0,
+      P2_heat: 0.0,
+
+      dispVpeak: 6.0,
+      dispVterm: 6.0,
+      dispVafterSw: 6.0,
+      dispVmid: 0.0,
+      dispBridgeAngle: 0.0,
+      energizedFactor: 1.0,
+
+      rotIntR: 0.0,
+      rotGate1: 0.0,
+      rotGate2: 0.0,
+      heliAngle: 0.0,
+      heliOmega: 0.0,
+      lampGlow: 0.0,
+      heatGlowInt: 0.0,
+      heatGlow1: 0.0,
+      heatGlow2: 0.0,
+      splitAccum: 0.5
+    };
+
+    const H0 = 0.55;
+    const KY = 0.46;
+    const KV = 2.75;
+
+    function vToY(V) { return H0 + KY * V; }
+
+    function solveCircuitPhysics() {
+      if (state.mode === 'single') state.Req = state.R1;
+      else if (state.mode === 'series') state.Req = state.R1 + state.R2;
+      else state.Req = (state.R1 * state.R2) / (state.R1 + state.R2);
+
+      state.closedI = state.emf / (state.Req + state.r);
+      state.closedVterm = state.emf - state.closedI * state.r;
+      state.closedVmid = (state.mode === 'series') ? (state.closedVterm - state.closedI * state.R1) : 0;
+
+      if (state.switchClosed) {
+        state.I = state.closedI;
+        state.Vpeak = state.emf;
+        state.Vlost = state.I * state.r;
+        state.Vterm = state.emf - state.Vlost;
+        state.VafterSw = state.Vterm;
+
+        if (state.mode === 'single') {
+          state.I1 = state.I; state.I2 = 0;
+          state.V1 = state.VafterSw; state.V2 = 0; state.Vmid = 0;
+        } else if (state.mode === 'series') {
+          state.I1 = state.I; state.I2 = state.I;
+          state.V1 = state.I * state.R1;
+          state.Vmid = state.VafterSw - state.V1;
+          state.V2 = state.Vmid;
+        } else {
+          state.V1 = state.VafterSw; state.V2 = state.VafterSw;
+          state.I1 = state.VafterSw / state.R1;
+          state.I2 = state.VafterSw / state.R2;
+          state.Vmid = 0;
+        }
+      } else {
+        state.I = 0; state.I1 = 0; state.I2 = 0;
+        state.Vpeak = state.emf;
+        state.Vlost = 0;
+        state.Vterm = state.emf;
+        state.VafterSw = 0;
+        state.Vmid = 0;
+        state.V1 = 0; state.V2 = 0;
+      }
+
+      state.Psrc = state.emf * state.I;
+      state.Pr = state.I * state.I * state.r;
+
+      state.P1 = state.V1 * state.I1;
+      state.P1_useful = state.eta1 * state.P1;
+      state.P1_heat = (1 - state.eta1) * state.P1;
+
+      state.P2 = state.V2 * state.I2;
+      state.P2_useful = state.eta2 * state.P2;
+      state.P2_heat = (1 - state.eta2) * state.P2;
+    }
+
+    function getTargetGeomPotentials() {
+      const tPeak = state.Vpeak;
+      const tTerm = state.Vterm;
+      let tAfterSw, tMid;
+      if (state.openMode === 'deenergize' && !state.switchClosed) {
+        tAfterSw = state.closedVterm;
+        tMid = state.closedVmid;
+      } else {
+        tAfterSw = state.VafterSw;
+        tMid = state.Vmid;
+      }
+      return { tPeak, tTerm, tAfterSw, tMid };
+    }
+
+    // ============================================================================
+    // 4. THREE.JS SCENE, RENDERER & TOY MATERIALS
+    // ============================================================================
+    const canvas = document.getElementById('simCanvas');
+    const viewportContainer = document.getElementById('viewportContainer');
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setClearColor(0xeaf3fc, 1);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeaf3fc);
+
+    const camera = new THREE.PerspectiveCamera(41, 16 / 10, 0.5, 130);
+    camera.position.set(1.0, 16.5, 21.8);
+
+    const controls = new SimpleOrbitControls(camera, canvas);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.55));
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(13, 24, 15);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.left = -16;
+    dirLight.shadow.camera.right = 16;
+    dirLight.shadow.camera.top = 16;
+    dirLight.shadow.camera.bottom = -16;
+    scene.add(dirLight);
+
+    const tablePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(70, 70),
+      new THREE.MeshStandardMaterial({ color: 0xe2ecf7, roughness: 0.9 })
+    );
+    tablePlane.rotation.x = -Math.PI / 2;
+    tablePlane.position.y = -0.35;
+    tablePlane.receiveShadow = true;
+    scene.add(tablePlane);
+
+    const DBL = THREE.DoubleSide;
+    const mats = {
+      baseBlue: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.05, side: DBL }),
+      baseRim: new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.28, metalness: 0.05 }),
+      greenRamp: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.28, metalness: 0.05, side: DBL }),
+      batDarkWall: new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.35, metalness: 0.15, side: DBL }),
+      batGlass: new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false, side: DBL }),
+      goldBrass: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22, metalness: 0.65 }),
+      copperDrag: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.45 }),
+      copperGhost: new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.32, roughness: 0.4 }),
+      silverMetal: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.6 }),
+      beltDark: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.1 }),
+      trackBlue: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25, metalness: 0.05, side: DBL }),
+      trackRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.05, side: DBL }),
+      trackYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.05, side: DBL }),
+      trackCyan: new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.25, metalness: 0.05, side: DBL }),
+      postCyan: new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.25, metalness: 0.05, side: DBL }),
+      postRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.05, side: DBL }),
+      postYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.05, side: DBL }),
+      junctionPurple: new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.28, metalness: 0.1 }),
+      craneGrey: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.25 }),
+      pillarRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.05 }),
+      pillarBlue: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3, metalness: 0.05 }),
+      pillarAmber: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.05 }),
+      whitePlastic: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.05 }),
+      treeGreen: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.35 }),
+      heatmapMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.05, side: DBL }),
+      openGapGlow: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.55, transparent: true, opacity: 0.34, depthWrite: false, side: DBL }),
+      resistorGlow1: new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0xff4500, emissiveIntensity: 0.0, roughness: 0.4 }),
+      resistorGlow2: new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0xff4500, emissiveIntensity: 0.0, roughness: 0.4 }),
+      intResGlow: new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xff3b00, emissiveIntensity: 0.0, roughness: 0.35 }),
+      lampBulbMat: new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfacc15, emissiveIntensity: 0.08, roughness: 0.15 })
+    };
+
+    function createToyBaseplate() {
+      const group = new THREE.Group();
+
+      const shape = new THREE.Shape();
+      const w = 23.2, d = 17.0, r = 2.4;
+      shape.moveTo(-w/2 + r, -d/2);
+      shape.lineTo(w/2 - r, -d/2);
+      shape.quadraticCurveTo(w/2, -d/2, w/2, -d/2 + r);
+      shape.lineTo(w/2, d/2 - r);
+      shape.quadraticCurveTo(w/2, d/2, w/2 - r, d/2);
+      shape.lineTo(-w/2 + r, d/2);
+      shape.quadraticCurveTo(-w/2, d/2, -w/2, d/2 - r);
+      shape.lineTo(-w/2, -d/2 + r);
+      shape.quadraticCurveTo(-w/2, -d/2, -w/2 + r, -d/2);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.7,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: 0.25,
+        bevelThickness: 0.22
+      });
+      geo.rotateX(Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, mats.baseBlue);
+      mesh.position.set(0.3, 0.45, 0.1);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      const dashMesh = new THREE.Mesh(new THREE.BoxGeometry(18.0, 0.5, 2.4), mats.baseRim);
+      dashMesh.position.set(0.2, 0.55, 7.0);
+      dashMesh.receiveShadow = true;
+      dashMesh.castShadow = true;
+      group.add(dashMesh);
+
+      [[-3.8, 1.4], [-4.0, -1.8], [0.4, 1.2]].forEach(([tx, tz]) => {
+        const tree = new THREE.Group();
+        const cone1 = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.0, 12), mats.treeGreen);
+        cone1.position.y = 0.9;
+        cone1.castShadow = true;
+        const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 12), mats.treeGreen);
+        cone2.position.y = 1.38;
+        cone2.castShadow = true;
+        tree.add(cone1, cone2);
+        tree.position.set(tx, 0.2, tz);
+        group.add(tree);
+      });
+
+      const earthGroup = new THREE.Group();
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.95, 0.26), mats.whitePlastic);
+      postL.position.set(-0.8, 0.85, 0);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.95, 0.26), mats.whitePlastic);
+      postR.position.set(0.8, 0.85, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.7), mats.pillarBlue);
+      roof.position.set(0, 1.4, 0);
+      earthGroup.add(postL, postR, roof);
+      earthGroup.position.set(-2.0, 0.15, 3.8);
+      group.add(earthGroup);
+
+      scene.add(group);
+    }
+    createToyBaseplate();
+
+    // ============================================================================
+    // 5. INTERACTIVE 3D FRONT TOY BUTTONS & LEVERS
+    // ============================================================================
+    const interactiveObjects = [];
+    const dashboardLevers = {};
+
+    function createFrontToyControls() {
+      const zPos = 7.05;
+      const yBase = 0.82;
+
+      const btn1Group = new THREE.Group();
+      btn1Group.position.set(-6.8, yBase, zPos);
+      const btn1Base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.25, 24), mats.whitePlastic);
+      const btn1Cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.55, 0.45, 24), mats.trackYellow);
+      btn1Cap.position.y = 0.28;
+      btn1Cap.userData = { action: 'toggleSwitch' };
+      interactiveObjects.push(btn1Cap);
+      btn1Group.add(btn1Base, btn1Cap);
+      scene.add(btn1Group);
+      dashboardLevers.btnSwitch = btn1Cap;
+
+      const btn2Group = new THREE.Group();
+      btn2Group.position.set(-4.1, yBase, zPos);
+      const btn2Disk = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.3, 24), mats.treeGreen);
+      const btn2Knob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.52, 16), mats.trackYellow);
+      btn2Knob.position.set(0.24, 0.3, 0);
+      btn2Disk.userData = { action: 'stepEmf' };
+      btn2Knob.userData = { action: 'stepEmf' };
+      interactiveObjects.push(btn2Disk, btn2Knob);
+      btn2Group.add(btn2Disk, btn2Knob);
+      scene.add(btn2Group);
+
+      const btn3Group = new THREE.Group();
+      btn3Group.position.set(-1.4, yBase, zPos);
+      const btn3Disk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.7, 0.3, 24), mats.pillarRed);
+      const btn3Handle = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 0.26), mats.pillarRed);
+      btn3Handle.position.set(-0.42, 0.1, 0);
+      btn3Disk.userData = { action: 'stepIntR' };
+      btn3Handle.userData = { action: 'stepIntR' };
+      interactiveObjects.push(btn3Disk, btn3Handle);
+      btn3Group.add(btn3Disk, btn3Handle);
+      scene.add(btn3Group);
+
+      const lev4Group = new THREE.Group();
+      lev4Group.position.set(1.4, yBase, zPos);
+      const lev4Slot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.38, 20, 1, false, 0, Math.PI), mats.baseBlue);
+      lev4Slot.rotation.z = Math.PI / 2;
+      const lev4Pivot = new THREE.Group();
+      const lev4Stick = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.82, 0.22), mats.trackYellow);
+      lev4Stick.position.y = 0.41;
+      const lev4Top = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.3, 0.4), mats.trackYellow);
+      lev4Top.position.y = 0.85;
+      lev4Stick.userData = { action: 'stepR1' };
+      lev4Top.userData = { action: 'stepR1' };
+      interactiveObjects.push(lev4Stick, lev4Top);
+      lev4Pivot.add(lev4Stick, lev4Top);
+      lev4Group.add(lev4Slot, lev4Pivot);
+      scene.add(lev4Group);
+      dashboardLevers.leverR1 = lev4Pivot;
+
+      const btn5Group = new THREE.Group();
+      btn5Group.position.set(4.1, yBase, zPos);
+      const btn5Base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, 0.22, 24), mats.whitePlastic);
+      const btn5Cap = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.4, 24), mats.pillarRed);
+      btn5Cap.position.y = 0.24;
+      btn5Cap.userData = { action: 'toggleHeatmap' };
+      interactiveObjects.push(btn5Cap);
+      btn5Group.add(btn5Base, btn5Cap);
+      scene.add(btn5Group);
+
+      const lev6Group = new THREE.Group();
+      lev6Group.position.set(6.9, yBase, zPos);
+      const lev6Slot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.4, 20, 1, false, 0, Math.PI), mats.whitePlastic);
+      lev6Slot.rotation.z = Math.PI / 2;
+      const lev6Pivot = new THREE.Group();
+      const lev6Stick = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.82, 0.24), mats.craneGrey);
+      lev6Stick.position.y = 0.41;
+      const lev6Top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.88, 16), mats.craneGrey);
+      lev6Top.rotation.z = Math.PI / 2;
+      lev6Top.position.y = 0.85;
+      lev6Stick.userData = { action: 'cycleMode' };
+      lev6Top.userData = { action: 'cycleMode' };
+      interactiveObjects.push(lev6Stick, lev6Top);
+      lev6Pivot.add(lev6Stick, lev6Top);
+      lev6Group.add(lev6Slot, lev6Pivot);
+      scene.add(lev6Group);
+      dashboardLevers.leverMode = lev6Pivot;
+    }
+    createFrontToyControls();
+
+    // ============================================================================
+    // 6. TRACK & CAR-DRIVEN LOAD BUILDERS (INTERNAL BATTERY DRAG + EXTERNAL LOADS)
+    // ============================================================================
+    const trackGroup = new THREE.Group();
+    scene.add(trackGroup);
+
+    const gadgetsGroup = new THREE.Group();
+    scene.add(gadgetsGroup);
+
+    let conveyorTreads = [];
+    let elevatorTopDrum = null;
+    let drawbridgeLeaf = null;
+    let openGapCurtain = null;
+
+    let internalDragGate = null;
+    let loadGate1 = null;
+    let loadGate2 = null;
+
+    let mainLoopPath = null;
+    let parallelTrunkPath = null;
+    let parallelB1Path = null;
+    let parallelB2Path = null;
+    let switchArcS = 22.0;
+
+    function potentialToColor(V) {
+      const t = Math.max(0, Math.min(1, V / Math.max(state.emf, 6.0)));
+      const c = new THREE.Color();
+      if (t < 0.35) c.lerpColors(new THREE.Color(0x2563eb), new THREE.Color(0x06b6d4), t / 0.35);
+      else if (t < 0.7) c.lerpColors(new THREE.Color(0x06b6d4), new THREE.Color(0xfacc15), (t - 0.35) / 0.35);
+      else c.lerpColors(new THREE.Color(0xfacc15), new THREE.Color(0xef4444), (t - 0.7) / 0.3);
+      return c;
+    }
+
+    function buildTrackChannelMesh(pathObj, segments, defaultMat, vEvaluator) {
+      const roadWidth = 1.12, roadThick = 0.16, wallWidth = 0.14, wallHeight = 0.26;
+      const profile = [
+        new THREE.Vector2(-roadWidth/2 - wallWidth, wallHeight),
+        new THREE.Vector2(-roadWidth/2 - wallWidth, -roadThick),
+        new THREE.Vector2( roadWidth/2 + wallWidth, -roadThick),
+        new THREE.Vector2( roadWidth/2 + wallWidth, wallHeight),
+        new THREE.Vector2( roadWidth/2, wallHeight),
+        new THREE.Vector2( roadWidth/2, 0),
+        new THREE.Vector2(-roadWidth/2, 0),
+        new THREE.Vector2(-roadWidth/2, wallHeight)
+      ];
+
+      const nPts = profile.length;
+      const positions = [], colors = [], indices = [];
+      const upWorld = new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i <= segments; i++) {
+        const u = i / segments;
+        const pt = pathObj.getPointAt(u);
+        const tan = pathObj.getTangentAt(u);
+
+        const side = new THREE.Vector3().crossVectors(upWorld, tan).normalize();
+        if (side.lengthSq() < 0.001) side.set(1, 0, 0);
+        const normal = new THREE.Vector3().crossVectors(tan, side).normalize();
+
+        const V_here = vEvaluator ? vEvaluator(u, pt) : Math.max(0, (pt.y - H0) / KY);
+        const vCol = potentialToColor(V_here);
+
+        for (let j = 0; j < nPts; j++) {
+          const worldPos = new THREE.Vector3()
+            .copy(pt)
+            .addScaledVector(side, profile[j].x)
+            .addScaledVector(normal, profile[j].y);
+
+          positions.push(worldPos.x, worldPos.y, worldPos.z);
+          colors.push(vCol.r, vCol.g, vCol.b);
+        }
+      }
+
+      for (let i = 0; i < segments; i++) {
+        const row1 = i * nPts, row2 = (i + 1) * nPts;
+        for (let j = 0; j < nPts; j++) {
+          const jNext = (j + 1) % nPts;
+          indices.push(row1 + j, row2 + jNext, row2 + j);
+          indices.push(row1 + j, row1 + jNext, row2 + jNext);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mat = state.heatmapMode ? mats.heatmapMat : defaultMat;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function addHydraulicPillar(x, z, topY, sleeveMat) {
+      const totalH = Math.max(0.08, topY - 0.45);
+      if (totalH < 0.2) return;
+      const sleeveH = Math.min(totalH * 0.62, 1.8);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, sleeveH, 14), sleeveMat);
+      sleeve.position.set(x, 0.45 + sleeveH / 2, z);
+      sleeve.castShadow = true;
+      trackGroup.add(sleeve);
+
+      const rodH = totalH - sleeveH * 0.8;
+      if (rodH > 0.1) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, rodH, 12), mats.silverMetal);
+        rod.position.set(x, topY - rodH / 2, z);
+        rod.castShadow = true;
+        trackGroup.add(rod);
+      }
+    }
+
+    function createHelicopterTurbineGate(cx, cy, cz, slopeAngle) {
+      const root = new THREE.Group();
+
+      const gateNode = new THREE.Group();
+      gateNode.position.set(cx, cy, cz);
+      const slopeFrame = new THREE.Group();
+      slopeFrame.rotation.x = slopeAngle;
+
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.05, 0.28), mats.craneGrey);
+      postL.position.set(-0.82, 0.42, 0);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.05, 0.28), mats.craneGrey);
+      postR.position.set(0.82, 0.42, 0);
+
+      const brakeCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 14), mats.resistorGlow1);
+      brakeCoil.rotation.z = Math.PI / 2;
+      brakeCoil.position.set(1.06, 0.78, 0);
+
+      const paddleWheel = new THREE.Group();
+      paddleWheel.position.set(0, 0.78, 0);
+      paddleWheel.rotation.x = state.rotGate1;
+
+      const axleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.95, 14), mats.craneGrey);
+      axleRod.rotation.z = Math.PI / 2;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.9, 16), mats.pillarRed);
+      hub.rotation.z = Math.PI / 2;
+      paddleWheel.add(axleRod, hub);
+
+      for (let b = 0; b < 6; b++) {
+        const holder = new THREE.Group();
+        holder.rotation.x = (b / 6) * Math.PI * 2;
+        const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.36, 0.07), mats.trackYellow);
+        paddle.position.set(0, -0.38, 0);
+        paddle.castShadow = true;
+        holder.add(paddle);
+        paddleWheel.add(holder);
+      }
+
+      const sideGear = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 16), mats.trackYellow);
+      sideGear.rotation.z = Math.PI / 2;
+      sideGear.position.set(-0.98, 0.78, 0);
+      sideGear.rotation.x = state.rotGate1;
+
+      slopeFrame.add(postL, postR, brakeCoil, paddleWheel, sideGear);
+      gateNode.add(slopeFrame);
+      root.add(gateNode);
+
+      const fixedHeliY = 5.15;
+      const towerX = cx - 1.2;
+      const mastH = 2.6;
+      const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, mastH, 14), mats.pillarRed);
+      mastBase.position.set(towerX, 0.45 + mastH / 2, cz);
+      mastBase.castShadow = true;
+
+      const shaftLen = Math.max(0.5, fixedHeliY - 0.8);
+      const driveShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, shaftLen, 12), mats.trackYellow);
+      driveShaft.position.set(towerX, 0.45 + shaftLen / 2, cz);
+      driveShaft.rotation.y = state.heliAngle * 0.5;
+
+      const heliCab = new THREE.Group();
+      heliCab.position.set(towerX, fixedHeliY, cz);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), mats.whitePlastic);
+      body.scale.set(1.4, 0.85, 0.9);
+      body.castShadow = true;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.76), mats.pillarRed);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.14), mats.whitePlastic);
+      tail.position.set(-0.82, 0.08, 0);
+
+      const heliBlades = new THREE.Group();
+      heliBlades.position.y = 0.42;
+      heliBlades.rotation.y = state.heliAngle;
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.05, 0.2), mats.beltDark);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 2.35), mats.beltDark);
+      b1.castShadow = true;
+      b2.castShadow = true;
+      heliBlades.add(b1, b2);
+
+      heliCab.add(body, stripe, tail, heliBlades);
+      root.add(mastBase, driveShaft, heliCab);
+      gadgetsGroup.add(root);
+
+      return { x: cx, y: cy, z: cz, contactHalfZ: 0.68, paddleWheel, sideGear, driveShaft, heliBlades };
+    }
+
+    function createDynamoLampGate(cx, cy, cz, slopeAngle) {
+      const root = new THREE.Group();
+
+      const gateNode = new THREE.Group();
+      gateNode.position.set(cx, cy, cz);
+      const slopeFrame = new THREE.Group();
+      slopeFrame.rotation.x = slopeAngle;
+
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.05, 0.28), mats.whitePlastic);
+      postL.position.set(-0.82, 0.42, 0);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.05, 0.28), mats.whitePlastic);
+      postR.position.set(0.82, 0.42, 0);
+
+      const heatCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.34, 14), mats.resistorGlow2);
+      heatCoil.rotation.z = Math.PI / 2;
+      heatCoil.position.set(-1.05, 0.78, 0);
+
+      const paddleWheel = new THREE.Group();
+      paddleWheel.position.set(0, 0.78, 0);
+      paddleWheel.rotation.x = state.rotGate2;
+
+      const axleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.9, 14), mats.craneGrey);
+      axleRod.rotation.z = Math.PI / 2;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.88, 16), mats.trackCyan);
+      hub.rotation.z = Math.PI / 2;
+      paddleWheel.add(axleRod, hub);
+
+      for (let b = 0; b < 6; b++) {
+        const holder = new THREE.Group();
+        holder.rotation.x = (b / 6) * Math.PI * 2;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.36, 0.07), mats.trackYellow);
+        blade.position.set(0, -0.38, 0);
+        blade.castShadow = true;
+        holder.add(blade);
+        paddleWheel.add(holder);
+      }
+
+      const sideGear = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.14, 16), mats.pillarRed);
+      sideGear.rotation.z = Math.PI / 2;
+      sideGear.position.set(0.98, 0.78, 0);
+      sideGear.rotation.x = state.rotGate2;
+
+      slopeFrame.add(postL, postR, heatCoil, paddleWheel, sideGear);
+      gateNode.add(slopeFrame);
+      root.add(gateNode);
+
+      const lampX = cx + 1.25;
+      const towerH = 3.6;
+      const towerPost = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, towerH, 14), mats.whitePlastic);
+      towerPost.position.set(lampX, 0.45 + towerH / 2, cz);
+      towerPost.castShadow = true;
+
+      const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.26, 16), mats.craneGrey);
+      socket.position.set(lampX, 0.45 + towerH + 0.1, cz);
+
+      const bulbGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 20), mats.lampBulbMat);
+      bulbGlobe.position.set(lampX, 0.45 + towerH + 0.56, cz);
+
+      const ptLight = new THREE.PointLight(0xfacc15, state.lampGlow * 1.8, 9.5);
+      ptLight.position.set(lampX, 0.45 + towerH + 0.65, cz);
+
+      root.add(towerPost, socket, bulbGlobe, ptLight);
+      gadgetsGroup.add(root);
+
+      return { x: cx, y: cy, z: cz, contactHalfZ: 0.68, paddleWheel, sideGear, pointLight: ptLight };
+    }
+
+    function addJunctionMarker(x, y, z) {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 20), mats.junctionPurple);
+      disc.position.set(x, y - 0.08, z);
+      disc.receiveShadow = true;
+      trackGroup.add(disc);
+      addHydraulicPillar(x, z, y - 0.12, mats.junctionPurple);
+    }
+
+    function disposeGroup(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        group.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+      }
+    }
+
+    // ============================================================================
+    // 7. REBUILD 3D TRACK + UNIFIED CUTAWAY BATTERY POWERHOUSE (Elevator + Internal r)
+    // ============================================================================
+    function rebuildTrackAndGadgets() {
+      disposeGroup(trackGroup);
+      disposeGroup(gadgetsGroup);
+      conveyorTreads = [];
+      internalDragGate = null;
+      loadGate1 = null;
+      loadGate2 = null;
+      openGapCurtain = null;
+
+      const y0 = vToY(0);
+      const yPeak = vToY(state.dispVpeak);
+      const yTerm = vToY(state.dispVterm);
+      const yAfterSw = vToY(state.dispVafterSw);
+      const yMid = vToY(state.dispVmid);
+
+      // A. UNIFIED CUTAWAY BATTERY POWERHOUSE (X = -7.8, Z = +2.8 to -4.0)
+      const batModule = new THREE.Group();
+
+      const elevLenXZ = 3.7;
+      const elevRise = yPeak - y0;
+      const elevHyp = Math.hypot(elevLenXZ, elevRise);
+      const elevAngle = Math.atan2(elevRise, elevLenXZ);
+
+      [-0.68, 0.68].forEach(offsetX => {
+        const sShape = new THREE.Shape();
+        sShape.moveTo(0, 0);
+        sShape.lineTo(elevLenXZ, 0);
+        sShape.lineTo(elevLenXZ, elevRise + 0.32);
+        sShape.lineTo(0, 0.32);
+        sShape.closePath();
+
+        const wGeo = new THREE.ExtrudeGeometry(sShape, { depth: 0.16, bevelEnabled: false });
+        wGeo.rotateY(Math.PI / 2);
+        const wMesh = new THREE.Mesh(wGeo, mats.greenRamp);
+        wMesh.position.set(-7.8 + offsetX - 0.08, 0.45, 2.6);
+        wMesh.castShadow = true;
+        batModule.add(wMesh);
+      });
+
+      const beltGroup = new THREE.Group();
+      beltGroup.position.set(-7.8, (y0 + yPeak) / 2 + 0.02, (2.6 - 1.1) / 2);
+      beltGroup.rotation.x = elevAngle;
+      beltGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.1, elevHyp), mats.beltDark));
+
+      const numCleats = 8;
+      for (let c = 0; c < numCleats; c++) {
+        const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.08, 0.12), mats.trackYellow);
+        cleat.userData.baseFrac = c / numCleats;
+        cleat.userData.rampHyp = elevHyp;
+        cleat.position.set(0, 0.07, (0.5 - c / numCleats) * elevHyp);
+        beltGroup.add(cleat);
+        conveyorTreads.push(cleat);
+      }
+      batModule.add(beltGroup);
+
+      elevatorTopDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.5, 16), mats.goldBrass);
+      elevatorTopDrum.rotation.z = Math.PI / 2;
+      elevatorTopDrum.position.set(-7.8, yPeak - 0.14, -1.1);
+      batModule.add(elevatorTopDrum);
+
+      // Stage 2 Inside Battery: Car-Driven Internal Resistance Drag Wheel (Z = -1.1 -> -3.8)
+      addHydraulicPillar(-7.8, -2.5, 0.5 * (yPeak + yTerm), mats.batDarkWall);
+
+      const intRun = 2.7;
+      const intDrop = yPeak - yTerm;
+      const intSlopeAngle = -Math.atan2(intDrop, intRun);
+      const intMidY = 0.5 * (yPeak + yTerm);
+      const intMidZ = -2.45;
+
+      const intGateNode = new THREE.Group();
+      intGateNode.position.set(-7.8, intMidY, intMidZ);
+      const intSlopeFrame = new THREE.Group();
+      intSlopeFrame.rotation.x = intSlopeAngle;
+
+      [-0.78, 0.78].forEach(rx => {
+        const linkBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 2.5), mats.copperDrag);
+        linkBar.position.set(rx, 0.62, 0.2);
+        intSlopeFrame.add(linkBar);
+      });
+
+      const hasIntR = state.r > 0.01;
+      const wheelMat = hasIntR ? mats.copperDrag : mats.copperGhost;
+      const wheelHeight = hasIntR ? 0.76 : 1.26;
+
+      const intWheel = new THREE.Group();
+      intWheel.position.set(0, wheelHeight, 0);
+      intWheel.rotation.x = state.rotIntR;
+
+      const intAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.85, 14), mats.silverMetal);
+      intAxle.rotation.z = Math.PI / 2;
+      const intHub = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.9, 16), wheelMat);
+      intHub.rotation.z = Math.PI / 2;
+      intWheel.add(intAxle, intHub);
+
+      const bladeThick = 0.06 + state.r * 0.025;
+      for (let b = 0; b < 6; b++) {
+        const holder = new THREE.Group();
+        holder.rotation.x = (b / 6) * Math.PI * 2;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.36, bladeThick), wheelMat);
+        blade.position.set(0, -0.37, 0);
+        holder.add(blade);
+        intWheel.add(holder);
+      }
+
+      for (let f = -1; f <= 1; f++) {
+        const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 16), mats.intResGlow);
+        fin.rotation.z = Math.PI / 2;
+        fin.position.set(-0.98 + f * 0.14, wheelHeight, 0);
+        intSlopeFrame.add(fin);
+      }
+
+      intSlopeFrame.add(intWheel);
+      intGateNode.add(intSlopeFrame);
+      batModule.add(intGateNode);
+
+      internalDragGate = { x: -7.8, z: intMidZ, active: hasIntR, contactHalfZ: 0.68, paddleWheel: intWheel };
+
+      // Translucent Cutaway Battery Shell + (-) & (+) Terminal Portals
+      const shellTopY = Math.max(yPeak + 1.35, 3.6);
+      const shellH = shellTopY - 0.45;
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, shellH, 6.8), mats.batDarkWall);
+      backWall.position.set(-9.05, 0.45 + shellH / 2, -0.6);
+      backWall.castShadow = true;
+      const goldHeaderBand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 2.7), mats.goldBrass);
+      goldHeaderBand.position.set(-9.05, shellTopY - 0.3, -2.55);
+      batModule.add(backWall, goldHeaderBand);
+
+      const glassTop = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 6.8), mats.batGlass);
+      glassTop.position.set(-7.85, shellTopY, -0.6);
+      const glassRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, shellH, 6.8), mats.batGlass);
+      glassRight.position.set(-6.68, 0.45 + shellH / 2, -0.6);
+      batModule.add(glassTop, glassRight);
+
+      const negArch = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.12, 10, 20, Math.PI), mats.silverMetal);
+      negArch.position.set(-7.8, y0 + 0.1, 2.75);
+      batModule.add(negArch);
+
+      const posPortal = new THREE.Group();
+      posPortal.position.set(-7.8, yTerm, -3.85);
+      const posArch = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.16, 12, 22, Math.PI), mats.goldBrass);
+      const posNub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.28, 16), mats.goldBrass);
+      posNub.position.set(0, 1.0, 0);
+      posPortal.add(posArch, posNub);
+      batModule.add(posPortal);
+
+      gadgetsGroup.add(batModule);
+
+      // B. YELLOW DRAWBRIDGE SWITCH & GLOWING OPEN-GAP VOLTMETER WALL
+      addHydraulicPillar(-5.8, -5.0, yTerm, mats.pillarBlue);
+      addHydraulicPillar(-2.4, -5.0, yTerm, mats.pillarRed);
+      addHydraulicPillar(0.3, -5.0, yAfterSw, mats.pillarBlue);
+
+      drawbridgeLeaf = new THREE.Group();
+      drawbridgeLeaf.position.set(-2.4, yTerm, -5.0);
+      const bridgeRoad = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.18, 1.25), mats.trackYellow);
+      bridgeRoad.position.set(1.32, 0, 0);
+      bridgeRoad.castShadow = true;
+      [-0.58, 0.58].forEach(rz => {
+        const rail = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 16, Math.PI), mats.trackYellow);
+        rail.position.set(1.32, 0.08, rz);
+        drawbridgeLeaf.add(rail);
+      });
+      drawbridgeLeaf.add(bridgeRoad);
+      drawbridgeLeaf.rotation.z = state.dispBridgeAngle;
+      gadgetsGroup.add(drawbridgeLeaf);
+
+      if (!state.switchClosed || state.dispBridgeAngle > 0.08) {
+        const gapGroup = new THREE.Group();
+        const highY = yTerm;
+        const lowY = state.openMode === 'hydraulic' ? yAfterSw : y0;
+        const spanH = Math.max(0.3, highY - lowY);
+
+        const barrierBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 1.35), mats.pillarRed);
+        barrierBar.position.set(-2.42, yTerm + 0.35, -5.0);
+        gapGroup.add(barrierBar);
+
+        const curtain = new THREE.Mesh(new THREE.BoxGeometry(2.55, spanH, 0.08), mats.openGapGlow);
+        curtain.position.set(-1.08, lowY + spanH / 2, -5.0);
+        gapGroup.add(curtain);
+        openGapCurtain = curtain;
+
+        gadgetsGroup.add(gapGroup);
+      }
+
+      function renderSegment(pts, segs, mat, vEval) {
+        const p = new PiecewiseCircuitPath(pts, false);
+        trackGroup.add(buildTrackChannelMesh(p, segs, mat, vEval));
+        return p;
+      }
+
+      const ef = state.energizedFactor;
+      mats.postCyan.color.copy(new THREE.Color(0x64748b)).lerp(new THREE.Color(0x0891b2), ef);
+      mats.postRed.color.copy(new THREE.Color(0x475569)).lerp(new THREE.Color(0xdc2626), ef);
+      mats.postYellow.color.copy(new THREE.Color(0x64748b)).lerp(new THREE.Color(0xfacc15), ef);
+
+      const ptsGround = [];
+      appendUniquePts(ptsGround, [new THREE.Vector3(2.8, y0, 3.8), new THREE.Vector3(-6.6, y0, 3.8)]);
+      appendUniquePts(ptsGround, makeArcXZ(-6.6, 2.6, 1.2, 0.5 * Math.PI, Math.PI, y0, y0, 6));
+      renderSegment(ptsGround, 26, mats.trackBlue, () => 0);
+
+      const ptsElev = [
+        new THREE.Vector3(-7.8, y0, 2.6),
+        new THREE.Vector3(-7.8, yPeak, -1.1)
+      ];
+      renderSegment(ptsElev, 16, mats.greenRamp, null);
+
+      const ptsIntR = [
+        new THREE.Vector3(-7.8, yPeak, -1.1),
+        new THREE.Vector3(-7.8, yTerm, -3.8)
+      ];
+      renderSegment(ptsIntR, 14, mats.pillarAmber, null);
+
+      const ptsPreSw = [];
+      appendUniquePts(ptsPreSw, makeArcXZ(-6.6, -3.8, 1.2, Math.PI, 1.5 * Math.PI, yTerm, yTerm, 6));
+      appendUniquePts(ptsPreSw, [new THREE.Vector3(-2.4, yTerm, -5.0)]);
+      renderSegment(ptsPreSw, 18, mats.trackCyan, () => state.dispVterm);
+
+      const preSwitchCheck = [];
+      appendUniquePts(preSwitchCheck, ptsGround);
+      appendUniquePts(preSwitchCheck, ptsElev);
+      appendUniquePts(preSwitchCheck, ptsIntR);
+      appendUniquePts(preSwitchCheck, ptsPreSw);
+      switchArcS = new PiecewiseCircuitPath(preSwitchCheck, false).getLength();
+
+      const ptsPostSw = [
+        new THREE.Vector3(0.25, yAfterSw, -5.0),
+        new THREE.Vector3(2.8, yAfterSw, -5.0)
+      ];
+      renderSegment(ptsPostSw, 10, mats.postCyan, () => state.dispVafterSw * ef);
+
+      // C. RIGHT-SIDE LOAD CORRIDORS
+      if (state.mode === 'single') {
+        const xR = 6.2;
+        const ptsTopRight = [new THREE.Vector3(2.8, yAfterSw, -5.0)];
+        appendUniquePts(ptsTopRight, makeArcXZ(xR - 1.2, -3.8, 1.2, 1.5 * Math.PI, 2.0 * Math.PI, yAfterSw, yAfterSw, 6));
+        appendUniquePts(ptsTopRight, [new THREE.Vector3(xR, yAfterSw, -3.3)]);
+        renderSegment(ptsTopRight, 16, mats.postCyan, () => state.dispVafterSw * ef);
+        addHydraulicPillar(5.4, -4.8, yAfterSw, mats.pillarBlue);
+
+        const ptsRamp1 = [
+          new THREE.Vector3(xR, yAfterSw, -3.3),
+          new THREE.Vector3(xR, y0, 2.1)
+        ];
+        renderSegment(ptsRamp1, 24, mats.postRed, (_, pt) => Math.max(0, (pt.y - H0) / KY) * ef);
+
+        const slope1 = Math.atan2(yAfterSw - y0, 5.4);
+        loadGate1 = createHelicopterTurbineGate(xR, 0.5 * (yAfterSw + y0), -0.6, slope1);
+
+        const ptsBotRight = [new THREE.Vector3(xR, y0, 2.1)];
+        appendUniquePts(ptsBotRight, makeArcXZ(xR - 1.2, 2.6, 1.2, 0.0, 0.5 * Math.PI, y0, y0, 6));
+        appendUniquePts(ptsBotRight, [new THREE.Vector3(2.8, y0, 3.8)]);
+        renderSegment(ptsBotRight, 16, mats.trackBlue, () => 0);
+
+        const loopPts = [];
+        appendUniquePts(loopPts, ptsGround);
+        appendUniquePts(loopPts, ptsElev);
+        appendUniquePts(loopPts, ptsIntR);
+        appendUniquePts(loopPts, ptsPreSw);
+        appendUniquePts(loopPts, ptsPostSw);
+        appendUniquePts(loopPts, ptsTopRight);
+        appendUniquePts(loopPts, ptsRamp1);
+        appendUniquePts(loopPts, ptsBotRight);
+        loopPts.pop();
+        mainLoopPath = new PiecewiseCircuitPath(loopPts, true);
+
+      } else if (state.mode === 'series') {
+        const xR = 6.4;
+        const ptsTopRight = [new THREE.Vector3(2.8, yAfterSw, -5.0)];
+        appendUniquePts(ptsTopRight, makeArcXZ(xR - 1.2, -3.8, 1.2, 1.5 * Math.PI, 2.0 * Math.PI, yAfterSw, yAfterSw, 6));
+        renderSegment(ptsTopRight, 16, mats.postCyan, () => state.dispVafterSw * ef);
+        addHydraulicPillar(5.4, -4.8, yAfterSw, mats.pillarBlue);
+
+        const ptsRamp1 = [
+          new THREE.Vector3(xR, yAfterSw, -3.8),
+          new THREE.Vector3(xR, yMid, -1.3)
+        ];
+        renderSegment(ptsRamp1, 16, mats.postCyan, (_, pt) => Math.max(0, (pt.y - H0) / KY) * ef);
+        const slope1 = Math.atan2(yAfterSw - yMid, 2.5);
+        loadGate1 = createHelicopterTurbineGate(xR, 0.5 * (yAfterSw + yMid), -2.55, slope1);
+
+        const ptsMid = [
+          new THREE.Vector3(xR, yMid, -1.3),
+          new THREE.Vector3(xR, yMid, 0.3)
+        ];
+        renderSegment(ptsMid, 10, mats.postYellow, () => state.dispVmid * ef);
+        addHydraulicPillar(xR, -1.2, yMid, mats.pillarAmber);
+        addHydraulicPillar(xR, 0.2, yMid, mats.pillarAmber);
+
+        const ptsRamp2 = [
+          new THREE.Vector3(xR, yMid, 0.3),
+          new THREE.Vector3(xR, y0, 2.8)
+        ];
+        renderSegment(ptsRamp2, 16, mats.postRed, (_, pt) => Math.max(0, (pt.y - H0) / KY) * ef);
+        const slope2 = Math.atan2(yMid - y0, 2.5);
+        loadGate2 = createDynamoLampGate(xR, 0.5 * (yMid + y0), 1.55, slope2);
+
+        const ptsBotRight = [];
+        appendUniquePts(ptsBotRight, makeArcXZ(xR - 1.0, 2.8, 1.0, 0.0, 0.5 * Math.PI, y0, y0, 6));
+        appendUniquePts(ptsBotRight, [new THREE.Vector3(2.8, y0, 3.8)]);
+        renderSegment(ptsBotRight, 14, mats.trackBlue, () => 0);
+
+        const loopPts = [];
+        appendUniquePts(loopPts, ptsGround);
+        appendUniquePts(loopPts, ptsElev);
+        appendUniquePts(loopPts, ptsIntR);
+        appendUniquePts(loopPts, ptsPreSw);
+        appendUniquePts(loopPts, ptsPostSw);
+        appendUniquePts(loopPts, ptsTopRight);
+        appendUniquePts(loopPts, ptsRamp1);
+        appendUniquePts(loopPts, ptsMid);
+        appendUniquePts(loopPts, ptsRamp2);
+        appendUniquePts(loopPts, ptsBotRight);
+        loopPts.pop();
+        mainLoopPath = new PiecewiseCircuitPath(loopPts, true);
+
+      } else {
+        addJunctionMarker(2.8, yAfterSw, -5.0);
+        addJunctionMarker(2.8, y0, 3.8);
+
+        const trunkPts = [];
+        appendUniquePts(trunkPts, ptsGround);
+        appendUniquePts(trunkPts, ptsElev);
+        appendUniquePts(trunkPts, ptsIntR);
+        appendUniquePts(trunkPts, ptsPreSw);
+        appendUniquePts(trunkPts, [new THREE.Vector3(0.25, yAfterSw, -5.0), new THREE.Vector3(2.8, yAfterSw, -5.0)]);
+        parallelTrunkPath = new PiecewiseCircuitPath(trunkPts, false);
+
+        const xB1 = 4.6;
+        const b1Top = [new THREE.Vector3(2.8, yAfterSw, -5.0)];
+        appendUniquePts(b1Top, makeArcXZ(xB1 - 1.2, -3.8, 1.2, 1.5 * Math.PI, 2.0 * Math.PI, yAfterSw, yAfterSw, 6));
+        appendUniquePts(b1Top, [new THREE.Vector3(xB1, yAfterSw, -3.3)]);
+        renderSegment(b1Top, 12, mats.postCyan, () => state.dispVafterSw * ef);
+        addHydraulicPillar(xB1, -3.5, yAfterSw, mats.pillarBlue);
+
+        const b1Ramp = [
+          new THREE.Vector3(xB1, yAfterSw, -3.3),
+          new THREE.Vector3(xB1, y0, 2.1)
+        ];
+        renderSegment(b1Ramp, 22, mats.postCyan, (_, pt) => Math.max(0, (pt.y - H0) / KY) * ef);
+        const slopeB1 = Math.atan2(yAfterSw - y0, 5.4);
+        loadGate1 = createHelicopterTurbineGate(xB1, 0.5 * (yAfterSw + y0), -0.6, slopeB1);
+
+        const b1Bot = [new THREE.Vector3(xB1, y0, 2.1)];
+        appendUniquePts(b1Bot, makeArcXZ(xB1 - 1.2, 2.6, 1.2, 0.0, 0.5 * Math.PI, y0, y0, 6));
+        appendUniquePts(b1Bot, [new THREE.Vector3(2.8, y0, 3.8)]);
+        renderSegment(b1Bot, 12, mats.trackBlue, () => 0);
+
+        const b1All = [];
+        appendUniquePts(b1All, b1Top);
+        appendUniquePts(b1All, b1Ramp);
+        appendUniquePts(b1All, b1Bot);
+        parallelB1Path = new PiecewiseCircuitPath(b1All, false);
+
+        const xB2 = 9.0;
+        const b2Top = [
+          new THREE.Vector3(2.8, yAfterSw, -5.0),
+          new THREE.Vector3(xB2 - 1.2, yAfterSw, -5.0)
+        ];
+        appendUniquePts(b2Top, makeArcXZ(xB2 - 1.2, -3.8, 1.2, 1.5 * Math.PI, 2.0 * Math.PI, yAfterSw, yAfterSw, 6));
+        appendUniquePts(b2Top, [new THREE.Vector3(xB2, yAfterSw, -3.3)]);
+        renderSegment(b2Top, 20, mats.postRed, () => state.dispVafterSw * ef);
+        addHydraulicPillar(6.2, -5.0, yAfterSw, mats.pillarRed);
+        addHydraulicPillar(xB2, -3.5, yAfterSw, mats.pillarRed);
+
+        const b2Ramp = [
+          new THREE.Vector3(xB2, yAfterSw, -3.3),
+          new THREE.Vector3(xB2, y0, 2.1)
+        ];
+        renderSegment(b2Ramp, 22, mats.postRed, (_, pt) => Math.max(0, (pt.y - H0) / KY) * ef);
+        const slopeB2 = Math.atan2(yAfterSw - y0, 5.4);
+        loadGate2 = createDynamoLampGate(xB2, 0.5 * (yAfterSw + y0), -0.6, slopeB2);
+
+        const b2Bot = [new THREE.Vector3(xB2, y0, 2.1)];
+        appendUniquePts(b2Bot, makeArcXZ(xB2 - 1.2, 2.6, 1.2, 0.0, 0.5 * Math.PI, y0, y0, 6));
+        appendUniquePts(b2Bot, [new THREE.Vector3(2.8, y0, 3.8)]);
+        renderSegment(b2Bot, 20, mats.trackBlue, () => 0);
+
+        const b2All = [];
+        appendUniquePts(b2All, b2Top);
+        appendUniquePts(b2All, b2Ramp);
+        appendUniquePts(b2All, b2Bot);
+        parallelB2Path = new PiecewiseCircuitPath(b2All, false);
+      }
+    }
+
+    // ============================================================================
+    // 8. TOY CARS & ENERGY COLUMN DISPLAY
+    // ============================================================================
+    const carsGroup = new THREE.Group();
+    scene.add(carsGroup);
+    let carPool = [];
+
+    const carPalettes = [
+      { body: 0xef4444, roof: 0xffffff },
+      { body: 0x38bdf8, roof: 0xe0f2fe },
+      { body: 0xfacc15, roof: 0xffffff },
+      { body: 0x1e293b, roof: 0xf8fafc }
+    ];
+
+    function createToyCarMesh(index) {
+      const pal = carPalettes[index % carPalettes.length];
+      const car = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: pal.body, roughness: 0.25 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: pal.roof, roughness: 0.22 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.82), bodyMat);
+      chassis.position.y = 0.18;
+      chassis.castShadow = true;
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.2, 0.5), roofMat);
+      cabin.position.set(0, 0.36, -0.04);
+      cabin.castShadow = true;
+
+      const wheelGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+      [[-0.28, 0.11, 0.24], [0.28, 0.11, 0.24], [-0.28, 0.11, -0.24], [0.28, 0.11, -0.24]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(wx, wy, wz);
+        car.add(w);
+      });
+
+      const energyBarMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.45,
+        roughness: 0.2
+      });
+      const energyBar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 12), energyBarMat);
+      energyBar.position.set(0, 0.52, 0);
+      car.add(chassis, cabin, energyBar);
+
+      car.userData.energyBar = energyBar;
+      return car;
+    }
+
+    function initCarsForMode() {
+      while (carsGroup.children.length > 0) carsGroup.remove(carsGroup.children[0]);
+      carPool = [];
+      state.splitAccum = 0.5;
+
+      const targetSpacing = 2.45;
+
+      if (state.mode !== 'parallel') {
+        const L = mainLoopPath.getLength();
+        const count = Math.max(12, Math.round(L / targetSpacing));
+        for (let i = 0; i < count; i++) {
+          const mesh = createToyCarMesh(i);
+          carsGroup.add(mesh);
+          carPool.push({ mesh, seg: 'main', s: (i / count) * L });
+        }
+      } else {
+        const Lt = parallelTrunkPath.getLength();
+        const Lb1 = parallelB1Path.getLength();
+        const Lb2 = parallelB2Path.getLength();
+
+        const nT = Math.max(8, Math.round(Lt / targetSpacing));
+        const nB1 = Math.max(4, Math.round(Lb1 / targetSpacing));
+        const nB2 = Math.max(6, Math.round(Lb2 / targetSpacing));
+
+        let idx = 0;
+        for (let i = 0; i < nT; i++) {
+          const mesh = createToyCarMesh(idx++);
+          carsGroup.add(mesh);
+          carPool.push({ mesh, seg: 'trunk', s: (i + 0.5) * (Lt / nT) });
+        }
+        for (let i = 0; i < nB1; i++) {
+          const mesh = createToyCarMesh(idx++);
+          carsGroup.add(mesh);
+          carPool.push({ mesh, seg: 'b1', s: (i + 0.5) * (Lb1 / nB1) });
+        }
+        for (let i = 0; i < nB2; i++) {
+          const mesh = createToyCarMesh(idx++);
+          carsGroup.add(mesh);
+          carPool.push({ mesh, seg: 'b2', s: (i + 0.5) * (Lb2 / nB2) });
+        }
+      }
+      syncAllCarMeshes();
+    }
+
+    function placeCarAtS(carObj, pathObj, isPostSwitchBranch) {
+      const pos = pathObj.getPointAtLength(carObj.s);
+      const tan = pathObj.getTangentAtLength(carObj.s);
+
+      carObj.mesh.position.copy(pos);
+      carObj.mesh.lookAt(pos.clone().add(tan));
+
+      const isAfterSw = isPostSwitchBranch || (carObj.s > switchArcS + 0.2);
+      const rawV = Math.max(0, (pos.y - H0) / KY);
+      const effectiveV = isAfterSw ? (rawV * state.energizedFactor) : rawV;
+
+      const bar = carObj.mesh.userData.energyBar;
+      const barH = Math.max(0.025, effectiveV * 0.088);
+      bar.scale.set(1, barH, 1);
+      bar.position.y = 0.48 + barH * 0.5;
+      bar.material.color.copy(potentialToColor(effectiveV));
+      bar.material.emissiveIntensity = effectiveV > 0.2 ? 0.45 : 0.05;
+    }
+
+    function syncAllCarMeshes() {
+      for (const c of carPool) {
+        if (state.mode !== 'parallel') placeCarAtS(c, mainLoopPath, false);
+        else if (c.seg === 'trunk') placeCarAtS(c, parallelTrunkPath, false);
+        else if (c.seg === 'b1') placeCarAtS(c, parallelB1Path, true);
+        else placeCarAtS(c, parallelB2Path, true);
+      }
+    }
+
+    // ============================================================================
+    // 9. 2D SCHEMATIC DIAGRAM & 2D POTENTIAL GRAPH (V vs s)
+    // ============================================================================
+    const schemCanvas = document.getElementById('schematicCanvas');
+    const sCtx = schemCanvas.getContext('2d');
+
+    function drawCircuitSchematic() {
+      const W = schemCanvas.width, H = schemCanvas.height;
+      sCtx.clearRect(0, 0, W, H);
+
+      sCtx.lineWidth = 2.0;
+      sCtx.font = 'bold 10px sans-serif';
+      sCtx.textAlign = 'center';
+
+      const bx = 38, topY = 18, botY = 76;
+
+      sCtx.save();
+      sCtx.setLineDash([3, 2]);
+      sCtx.strokeStyle = '#16a34a';
+      sCtx.lineWidth = 1.2;
+      sCtx.strokeRect(12, 22, 54, 48);
+      sCtx.restore();
+
+      sCtx.strokeStyle = '#16a34a';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.moveTo(bx - 10, 50); sCtx.lineTo(bx + 10, 50);
+      sCtx.lineWidth = 3.5;
+      sCtx.moveTo(bx - 6, 57); sCtx.lineTo(bx + 6, 57);
+      sCtx.stroke();
+
+      if (state.r > 0.01) {
+        sCtx.fillStyle = '#ffedd5';
+        sCtx.strokeStyle = '#ea580c';
+        sCtx.lineWidth = 1.5;
+        sCtx.fillRect(bx - 14, 28, 28, 12);
+        sCtx.strokeRect(bx - 14, 28, 28, 12);
+        sCtx.fillStyle = '#9a3412';
+        sCtx.font = 'bold 8.5px sans-serif';
+        sCtx.fillText(`r=${state.r}\u03A9`, bx, 37);
+      } else {
+        sCtx.strokeStyle = '#16a34a';
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        sCtx.moveTo(bx, 28); sCtx.lineTo(bx, 50);
+        sCtx.stroke();
+      }
+
+      sCtx.lineWidth = 2;
+      sCtx.strokeStyle = '#0284c7';
+      sCtx.beginPath();
+      sCtx.moveTo(bx, 28); sCtx.lineTo(bx, topY); sCtx.lineTo(105, topY);
+      if (state.r > 0.01) { sCtx.moveTo(bx, 40); sCtx.lineTo(bx, 50); }
+      sCtx.stroke();
+
+      sCtx.strokeStyle = state.switchClosed ? '#ca8a04' : '#dc2626';
+      sCtx.beginPath();
+      sCtx.moveTo(105, topY);
+      if (state.switchClosed) sCtx.lineTo(135, topY);
+      else sCtx.lineTo(132, topY - 11);
+      sCtx.stroke();
+
+      sCtx.strokeStyle = '#2563eb';
+      sCtx.beginPath();
+      sCtx.moveTo(bx, 57); sCtx.lineTo(bx, botY); sCtx.lineTo(255, botY);
+      sCtx.stroke();
+
+      function drawResistorBox(cx, cy, w, h, color, label) {
+        sCtx.fillStyle = '#ffffff';
+        sCtx.strokeStyle = color;
+        sCtx.lineWidth = 2;
+        sCtx.fillRect(cx - w/2, cy - h/2, w, h);
+        sCtx.strokeRect(cx - w/2, cy - h/2, w, h);
+        sCtx.fillStyle = color;
+        sCtx.font = 'bold 9.5px sans-serif';
+        sCtx.fillText(label, cx, cy + 3.5);
+      }
+
+      const wireCol = state.switchClosed ? '#0891b2' : '#94a3b8';
+
+      if (state.mode === 'single') {
+        sCtx.strokeStyle = wireCol;
+        sCtx.beginPath();
+        sCtx.moveTo(135, topY); sCtx.lineTo(255, topY); sCtx.lineTo(255, botY);
+        sCtx.stroke();
+        drawResistorBox(255, 47, 56, 20, '#0284c7', `R1=${state.R1}\u03A9`);
+        sCtx.fillStyle = state.switchClosed ? '#b45309' : '#dc2626';
+        sCtx.fillText(state.switchClosed ? `I = ${state.I.toFixed(2)}A` : 'OPEN (I = 0A)', 194, topY - 4);
+
+      } else if (state.mode === 'series') {
+        sCtx.strokeStyle = wireCol;
+        sCtx.beginPath();
+        sCtx.moveTo(135, topY); sCtx.lineTo(255, topY); sCtx.lineTo(255, botY);
+        sCtx.stroke();
+
+        drawResistorBox(255, 33, 54, 16, '#0891b2', `R1=${state.R1}\u03A9`);
+        drawResistorBox(255, 61, 54, 16, '#dc2626', `R2=${state.R2}\u03A9`);
+
+        sCtx.fillStyle = '#eab308';
+        sCtx.beginPath(); sCtx.arc(255, 47, 3.5, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#854d0e';
+        sCtx.textAlign = 'left';
+        sCtx.fillText(`${state.Vmid.toFixed(1)}V`, 286, 50);
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = state.switchClosed ? '#b45309' : '#dc2626';
+        sCtx.fillText(state.switchClosed ? `Same I = ${state.I.toFixed(2)}A` : 'OPEN (I = 0A)', 194, topY - 4);
+
+      } else {
+        const x1 = 215, x2 = 305;
+        sCtx.strokeStyle = wireCol;
+        sCtx.beginPath();
+        sCtx.moveTo(135, topY); sCtx.lineTo(x1, topY); sCtx.lineTo(x1, botY);
+        sCtx.stroke();
+
+        sCtx.strokeStyle = state.switchClosed ? '#dc2626' : '#94a3b8';
+        sCtx.beginPath();
+        sCtx.moveTo(x1, topY); sCtx.lineTo(x2, topY); sCtx.lineTo(x2, botY); sCtx.lineTo(x1, botY);
+        sCtx.stroke();
+
+        drawResistorBox(x1, 47, 52, 18, '#0891b2', `R1 (${state.I1.toFixed(1)}A)`);
+        drawResistorBox(x2, 47, 52, 18, '#dc2626', `R2 (${state.I2.toFixed(1)}A)`);
+
+        sCtx.fillStyle = '#7c3aed';
+        sCtx.beginPath(); sCtx.arc(x1, topY, 4, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath(); sCtx.arc(x1, botY, 4, 0, Math.PI * 2); sCtx.fill();
+
+        sCtx.fillStyle = '#5b21b6';
+        sCtx.fillText(`I=${state.I.toFixed(1)}A`, 175, topY - 4);
+      }
+    }
+
+    const graphCanvas = document.getElementById('potentialGraph');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function drawPotentialGraph() {
+      const W = graphCanvas.width, H = graphCanvas.height;
+      gCtx.clearRect(0, 0, W, H);
+
+      const padL = 38, padR = 14, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxV = Math.max(12.0, state.emf);
+
+      const xOf = frac => padL + frac * plotW;
+      const yOf = V => padT + plotH * (1 - V / maxV);
+
+      gCtx.fillStyle = 'rgba(22, 163, 74, 0.08)';
+      gCtx.fillRect(xOf(0.04), padT, xOf(0.23) - xOf(0.04), plotH);
+
+      gCtx.strokeStyle = '#e2e8f0';
+      gCtx.lineWidth = 1;
+      [0, 3, 6, 9, 12].forEach(vTick => {
+        const yy = yOf(vTick);
+        gCtx.beginPath();
+        gCtx.moveTo(padL, yy);
+        gCtx.lineTo(W - padR, yy);
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#64748b';
+        gCtx.font = '10px sans-serif';
+        gCtx.textAlign = 'right';
+        gCtx.fillText(vTick + 'V', padL - 5, yy + 3);
+      });
+
+      gCtx.strokeStyle = '#94a3b8';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath();
+      gCtx.moveTo(padL, padT);
+      gCtx.lineTo(padL, H - padB);
+      gCtx.lineTo(W - padR, H - padB);
+      gCtx.stroke();
+
+      gCtx.fillStyle = '#334155';
+      gCtx.font = 'bold 9.5px sans-serif';
+      gCtx.textAlign = 'center';
+      [
+        [0.13, 'Battery (\u03B5, r)'],
+        [0.33, 'Switch'],
+        [0.63, state.mode === 'single' ? 'Load R1' : (state.mode === 'series' ? 'R1 -> Vmid -> R2' : 'R1 || R2')],
+        [0.91, '0V Wire']
+      ].forEach(([fx, txt]) => gCtx.fillText(txt, xOf(fx), H - 8));
+
+      const pts = [
+        [0.00, 0],
+        [0.04, 0],
+        [0.15, state.Vpeak],
+        [0.23, state.Vterm],
+        [0.31, state.Vterm]
+      ];
+
+      if (!state.switchClosed) {
+        pts.push([0.34, state.Vterm], [0.35, 0], [1.00, 0]);
+      } else if (state.mode === 'single') {
+        pts.push([0.46, state.VafterSw], [0.76, 0], [1.00, 0]);
+      } else if (state.mode === 'series') {
+        pts.push([0.43, state.VafterSw], [0.57, state.Vmid], [0.66, state.Vmid], [0.80, 0], [1.00, 0]);
+      } else {
+        pts.push([0.45, state.VafterSw], [0.76, 0], [1.00, 0]);
+      }
+
+      gCtx.beginPath();
+      pts.forEach(([fx, v], idx) => {
+        if (idx === 0) gCtx.moveTo(xOf(fx), yOf(v));
+        else gCtx.lineTo(xOf(fx), yOf(v));
+      });
+      gCtx.lineTo(xOf(1), yOf(0));
+      gCtx.lineTo(xOf(0), yOf(0));
+      gCtx.closePath();
+      gCtx.fillStyle = 'rgba(2, 132, 199, 0.12)';
+      gCtx.fill();
+
+      gCtx.beginPath();
+      pts.forEach(([fx, v], idx) => {
+        if (idx === 0) gCtx.moveTo(xOf(fx), yOf(v));
+        else gCtx.lineTo(xOf(fx), yOf(v));
+      });
+      gCtx.strokeStyle = '#0284c7';
+      gCtx.lineWidth = 2.6;
+      gCtx.stroke();
+
+      if (state.mode === 'parallel' && state.switchClosed) {
+        gCtx.save();
+        gCtx.setLineDash([5, 3]);
+        gCtx.strokeStyle = '#dc2626';
+        gCtx.lineWidth = 2.2;
+        gCtx.beginPath();
+        gCtx.moveTo(xOf(0.45), yOf(state.VafterSw));
+        gCtx.lineTo(xOf(0.51), yOf(state.VafterSw));
+        gCtx.lineTo(xOf(0.82), yOf(0));
+        gCtx.stroke();
+        gCtx.restore();
+      }
+    }
+
+    function updateUIReadouts() {
+      document.getElementById('hudEmf').textContent = state.emf.toFixed(1) + ' V';
+      document.getElementById('hudVterm').textContent = state.Vterm.toFixed(2) + ' V';
+      document.getElementById('hudCurrent').textContent = state.I.toFixed(2) + ' A';
+      document.getElementById('hudPower').textContent = state.Psrc.toFixed(2) + ' W';
+
+      document.getElementById('valEmf').textContent = state.emf.toFixed(1) + ' V';
+      document.getElementById('valIntR').textContent = state.r.toFixed(1) + ' \u03A9';
+      document.getElementById('inlineLostV').textContent = state.Vlost.toFixed(2) + ' V';
+      document.getElementById('inlineVterm').textContent = state.Vterm.toFixed(2) + ' V';
+      document.getElementById('valR1').textContent = state.R1.toFixed(1) + ' \u03A9';
+      document.getElementById('valR2').textContent = state.R2.toFixed(1) + ' \u03A9';
+      document.getElementById('valEta1').textContent = Math.round(state.eta1 * 100) + '%';
+      document.getElementById('valEta2').textContent = Math.round(state.eta2 * 100) + '%';
+      document.getElementById('legendMaxV').textContent = state.emf.toFixed(1) + ' V';
+
+      const swBtn = document.getElementById('btnSwitchToggle');
+      const swTxt = document.getElementById('switchStatusText');
+      if (state.switchClosed) {
+        swBtn.className = 'switch-btn closed';
+        swTxt.innerHTML = '&#9889; Switch CLOSED (Drawbridge Down)';
+      } else {
+        swBtn.className = 'switch-btn open';
+        swTxt.innerHTML = '&#9940; Switch OPEN (I = 0 A Everywhere)';
+      }
+
+      document.querySelectorAll('.sub-opt').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.openmode === state.openMode);
+      });
+      document.querySelectorAll('.mode-opt').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      const showL2 = state.mode !== 'single';
+      document.getElementById('load2Controls').style.display = showL2 ? 'block' : 'none';
+      document.getElementById('p2Container').style.display = showL2 ? 'block' : 'none';
+      document.getElementById('branchCurrentRow').style.display = state.mode === 'parallel' ? 'block' : 'none';
+
+      const noteEl = document.getElementById('topologyNote');
+      if (!state.switchClosed) {
+        noteEl.innerHTML = `<strong>Open Circuit ($I = 0\\text{ A}$):</strong> Drawbridge raised! Cars stop pushing all turbines ($V_{\\text{load}} = IR = 0\\text{ V}$). Cars after the switch drain to $0\\text{ V}$, leaving the full <strong>${state.emf.toFixed(1)} V</strong> across the open switch gap!`;
+      } else if (state.mode === 'single') {
+        noteEl.innerHTML = `<strong>Single Load:</strong> One loop ($I = ${state.I.toFixed(2)}\\text{ A}$). Cars drop ${state.V1.toFixed(2)} V across $R_1$, physically pushing the Helicopter Paddlewheel.`;
+      } else if (state.mode === 'series') {
+        noteEl.innerHTML = `<strong>Series Staircase:</strong> One single path ($I = ${state.I.toFixed(2)}\\text{ A}$ everywhere)! Cars push $R_1$ (${state.V1.toFixed(2)} V drop) onto the yellow $V_{\\text{mid}} = ${state.Vmid.toFixed(2)}\\text{ V}$ plateau, then push $R_2$ (${state.V2.toFixed(2)} V drop).`;
+      } else {
+        noteEl.innerHTML = `<strong>Parallel Fork:</strong> Track splits at the purple node! Both ramps drop the <strong>full ${state.V1.toFixed(2)} V</strong> side-by-side, while current splits: $I_1 = ${state.I1.toFixed(2)}\\text{ A}$ + $I_2 = ${state.I2.toFixed(2)}\\text{ A}$ = ${state.I.toFixed(2)} A.`;
+      }
+
+      document.getElementById('statReq').textContent = state.Req.toFixed(2) + ' \u03A9';
+      document.getElementById('statItot').textContent = state.I.toFixed(2) + ' A';
+      document.getElementById('statI1').textContent = state.I1.toFixed(2) + ' A';
+      document.getElementById('statI2').textContent = state.I2.toFixed(2) + ' A';
+
+      document.getElementById('p1Total').textContent = state.P1.toFixed(2) + ' W';
+      document.getElementById('v1Read').textContent = state.V1.toFixed(2) + ' V';
+      document.getElementById('p1Useful').textContent = state.P1_useful.toFixed(2) + ' W';
+      document.getElementById('p1Heat').textContent = state.P1_heat.toFixed(2) + ' W';
+      document.getElementById('barP1Useful').style.width = (state.eta1 * 100) + '%';
+      document.getElementById('barP1Heat').style.width = ((1 - state.eta1) * 100) + '%';
+
+      document.getElementById('p2Total').textContent = state.P2.toFixed(2) + ' W';
+      document.getElementById('v2Read').textContent = state.V2.toFixed(2) + ' V';
+      document.getElementById('p2Useful').textContent = state.P2_useful.toFixed(2) + ' W';
+      document.getElementById('p2Heat').textContent = state.P2_heat.toFixed(2) + ' W';
+      document.getElementById('barP2Useful').style.width = (state.eta2 * 100) + '%';
+      document.getElementById('barP2Heat').style.width = ((1 - state.eta2) * 100) + '%';
+
+      document.getElementById('prRead').textContent = state.Pr.toFixed(2) + ' W';
+
+      if (dashboardLevers.btnSwitch) dashboardLevers.btnSwitch.position.y = state.switchClosed ? 0.16 : 0.32;
+      if (dashboardLevers.leverR1) dashboardLevers.leverR1.rotation.x = ((state.R1 - 5.5) / 4.5) * 0.45;
+      if (dashboardLevers.leverMode) {
+        const mIdx = state.mode === 'single' ? -1 : (state.mode === 'series' ? 0 : 1);
+        dashboardLevers.leverMode.rotation.x = mIdx * 0.42;
+      }
+
+      document.getElementById('tagPeak').textContent = `Lift \u03B5 = ${state.Vpeak.toFixed(1)} V`;
+
+      const tagIntREl = document.getElementById('tagIntR');
+      tagIntREl.style.display = (state.showTags && state.r > 0.01) ? 'block' : 'none';
+      if (state.r > 0.01) {
+        tagIntREl.textContent = state.switchClosed
+          ? `Int. Drag r: -${state.Vlost.toFixed(2)} V`
+          : `Int. Drag r: 0.00 V (I=0)`;
+      }
+
+      document.getElementById('tagTerm').textContent = `+ Term: ${state.Vterm.toFixed(2)} V`;
+
+      const tagGapEl = document.getElementById('tagOpenGap');
+      tagGapEl.style.display = (state.showTags && !state.switchClosed) ? 'block' : 'none';
+      if (!state.switchClosed) {
+        tagGapEl.textContent = `Open Gap \u0394V = ${state.emf.toFixed(1)} V`;
+      }
+
+      document.getElementById('tagAfterSw').textContent = state.switchClosed
+        ? `${state.VafterSw.toFixed(2)} V`
+        : `0.00 V (De-energized)`;
+
+      const tagMidEl = document.getElementById('tagMid');
+      tagMidEl.style.display = (state.showTags && state.mode === 'series') ? 'block' : 'none';
+      if (state.mode === 'series') {
+        tagMidEl.textContent = `V_mid = ${state.Vmid.toFixed(2)} V`;
+      }
+
+      const showParTags = state.showTags && state.mode === 'parallel';
+      const tagSplitEl = document.getElementById('tagSplit');
+      const tagMergeEl = document.getElementById('tagMerge');
+      tagSplitEl.style.display = showParTags ? 'block' : 'none';
+      tagMergeEl.style.display = showParTags ? 'block' : 'none';
+      if (showParTags) {
+        tagSplitEl.textContent = `Split: ${state.I.toFixed(1)}A \u2192 ${state.I1.toFixed(1)}A + ${state.I2.toFixed(1)}A`;
+        tagMergeEl.textContent = `Merge: ${state.I1.toFixed(1)}A + ${state.I2.toFixed(1)}A \u2192 ${state.I.toFixed(1)}A`;
+      }
+
+      drawCircuitSchematic();
+      drawPotentialGraph();
+    }
+
+    function snapDisplayToTargets() {
+      const t = getTargetGeomPotentials();
+      state.dispVpeak = t.tPeak;
+      state.dispVterm = t.tTerm;
+      state.dispVafterSw = t.tAfterSw;
+      state.dispVmid = t.tMid;
+      state.dispBridgeAngle = state.switchClosed ? 0.0 : 0.62;
+      state.energizedFactor = state.switchClosed ? 1.0 : 0.0;
+    }
+
+    function onCircuitParamsChanged(topologyChanged) {
+      solveCircuitPhysics();
+      if (topologyChanged) {
+        snapDisplayToTargets();
+        rebuildTrackAndGadgets();
+        initCarsForMode();
+      }
+      updateUIReadouts();
+    }
+
+    // ============================================================================
+    // 10. UI EVENT LISTENERS & 3D RAYCASTING
+    // ============================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'tabGraph') drawPotentialGraph();
+        if (btn.dataset.tab === 'tabControls') drawCircuitSchematic();
+      });
+    });
+
+    document.getElementById('btnSwitchToggle').addEventListener('click', () => {
+      state.switchClosed = !state.switchClosed;
+      onCircuitParamsChanged(false);
+    });
+
+    document.querySelectorAll('.sub-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.openMode = btn.dataset.openmode;
+        onCircuitParamsChanged(false);
+      });
+    });
+
+    document.querySelectorAll('.mode-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.mode !== btn.dataset.mode) {
+          state.mode = btn.dataset.mode;
+          onCircuitParamsChanged(true);
+        }
+      });
+    });
+
+    document.getElementById('sliderEmf').addEventListener('input', e => {
+      state.emf = parseFloat(e.target.value);
+      onCircuitParamsChanged(false);
+    });
+    document.getElementById('sliderIntR').addEventListener('input', e => {
+      state.r = parseFloat(e.target.value);
+      solveCircuitPhysics();
+      rebuildTrackAndGadgets();
+      updateUIReadouts();
+    });
+    document.getElementById('sliderR1').addEventListener('input', e => {
+      state.R1 = parseFloat(e.target.value);
+      onCircuitParamsChanged(false);
+    });
+    document.getElementById('sliderR2').addEventListener('input', e => {
+      state.R2 = parseFloat(e.target.value);
+      onCircuitParamsChanged(false);
+    });
+    document.getElementById('sliderEta1').addEventListener('input', e => {
+      state.eta1 = parseFloat(e.target.value) / 100;
+      solveCircuitPhysics();
+      updateUIReadouts();
+    });
+    document.getElementById('sliderEta2').addEventListener('input', e => {
+      state.eta2 = parseFloat(e.target.value) / 100;
+      solveCircuitPhysics();
+      updateUIReadouts();
+    });
+
+    const btnColorToy = document.getElementById('btnColorToy');
+    const btnColorHeat = document.getElementById('btnColorHeat');
+    const heatmapLegend = document.getElementById('heatmapLegend');
+
+    function setHeatmap(enabled) {
+      state.heatmapMode = enabled;
+      btnColorToy.classList.toggle('active', !enabled);
+      btnColorHeat.classList.toggle('active', enabled);
+      heatmapLegend.classList.toggle('visible', enabled);
+      rebuildTrackAndGadgets();
+    }
+    btnColorToy.addEventListener('click', () => setHeatmap(false));
+    btnColorHeat.addEventListener('click', () => setHeatmap(true));
+
+    const btnShowTags = document.getElementById('btnShowTags');
+    btnShowTags.addEventListener('click', () => {
+      state.showTags = !state.showTags;
+      btnShowTags.classList.toggle('active', state.showTags);
+      document.getElementById('nodeLabelLayer').style.display = state.showTags ? 'block' : 'none';
+      updateUIReadouts();
+    });
+
+    document.getElementById('btnCamIso').addEventListener('click', () => {
+      controls.setPreset(1.0, 16.5, 21.8, 0.2, 1.6, -0.4);
+    });
+    document.getElementById('btnCamBat').addEventListener('click', () => {
+      controls.setPreset(-0.8, 7.2, 5.2, -7.8, 2.5, -1.6);
+    });
+    document.getElementById('btnCamSide').addEventListener('click', () => {
+      controls.setPreset(0.4, 5.2, 26.0, 0.4, 2.0, -0.4);
+    });
+    document.getElementById('btnCamTop').addEventListener('click', () => {
+      controls.setPreset(0.4, 28.0, 2.2, 0.4, 0.5, -0.2);
+    });
+
+    function syncSlidersFromState() {
+      document.getElementById('sliderEmf').value = state.emf;
+      document.getElementById('sliderIntR').value = state.r;
+      document.getElementById('sliderR1').value = state.R1;
+      document.getElementById('sliderR2').value = state.R2;
+    }
+
+    document.getElementById('presetDefault').addEventListener('click', () => {
+      Object.assign(state, { emf: 6.0, r: 0.0, R1: 4.0, R2: 6.0, switchClosed: true, mode: 'single' });
+      syncSlidersFromState();
+      controls.setPreset(1.0, 16.5, 21.8, 0.2, 1.6, -0.4);
+      onCircuitParamsChanged(true);
+    });
+    document.getElementById('presetIntRes').addEventListener('click', () => {
+      Object.assign(state, { emf: 6.0, r: 1.4, R1: 2.6, switchClosed: true, mode: 'single' });
+      syncSlidersFromState();
+      onCircuitParamsChanged(true);
+      controls.setPreset(-0.8, 7.5, 6.2, -7.5, 2.4, -1.6);
+    });
+    document.getElementById('presetDivider').addEventListener('click', () => {
+      Object.assign(state, { emf: 6.0, r: 0.0, R1: 2.0, R2: 4.0, switchClosed: true, mode: 'series' });
+      syncSlidersFromState();
+      controls.setPreset(1.0, 16.5, 21.8, 0.2, 1.6, -0.4);
+      onCircuitParamsChanged(true);
+    });
+    document.getElementById('presetParallel').addEventListener('click', () => {
+      Object.assign(state, { emf: 6.0, r: 0.0, R1: 3.0, R2: 6.0, switchClosed: true, mode: 'parallel' });
+      syncSlidersFromState();
+      controls.setPreset(1.0, 16.5, 21.8, 0.2, 1.6, -0.4);
+      onCircuitParamsChanged(true);
+    });
+    document.getElementById('presetOpenSw').addEventListener('click', () => {
+      Object.assign(state, { emf: 6.0, r: 1.0, R1: 4.0, switchClosed: false });
+      syncSlidersFromState();
+      controls.setPreset(1.0, 16.5, 21.8, 0.2, 1.6, -0.4);
+      onCircuitParamsChanged(false);
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', e => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+
+    canvas.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0) {
+        const act = hits[0].object.userData.action;
+        if (act === 'toggleSwitch') {
+          state.switchClosed = !state.switchClosed;
+          onCircuitParamsChanged(false);
+        } else if (act === 'stepEmf') {
+          const vals = [3.0, 6.0, 9.0, 12.0];
+          state.emf = vals[(vals.indexOf(state.emf) + 1) % vals.length] || 6.0;
+          syncSlidersFromState();
+          onCircuitParamsChanged(false);
+        } else if (act === 'stepIntR') {
+          const vals = [0.0, 0.8, 1.6];
+          const idx = vals.findIndex(v => Math.abs(v - state.r) < 0.15);
+          state.r = vals[(idx + 1) % vals.length];
+          syncSlidersFromState();
+          solveCircuitPhysics();
+          rebuildTrackAndGadgets();
+          updateUIReadouts();
+        } else if (act === 'stepR1') {
+          const vals = [2.0, 4.0, 8.0];
+          const idx = vals.findIndex(v => Math.abs(v - state.R1) < 0.3);
+          state.R1 = vals[(idx + 1) % vals.length];
+          syncSlidersFromState();
+          onCircuitParamsChanged(false);
+        } else if (act === 'toggleHeatmap') {
+          setHeatmap(!state.heatmapMode);
+        } else if (act === 'cycleMode') {
+          const modes = ['single', 'series', 'parallel'];
+          state.mode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
+          onCircuitParamsChanged(true);
+        }
+      }
+    });
+
+    // ============================================================================
+    // 11. RESIZE OBSERVER & SMOOTH ANIMATION LOOP
+    // ============================================================================
+    let currentW = 0, currentH = 0;
+
+    function handleResize() {
+      const rect = viewportContainer.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width || viewportContainer.clientWidth || 800));
+      const h = Math.max(360, Math.floor(rect.height || viewportContainer.clientHeight || 520));
+      if (w === currentW && h === currentH) return;
+      currentW = w;
+      currentH = h;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    window.addEventListener('resize', handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(handleResize).observe(viewportContainer);
+    }
+
+    function projectLabel(id, x, y, z) {
+      const el = document.getElementById(id);
+      if (!el || el.style.display === 'none') return;
+      const v = new THREE.Vector3(x, y, z);
+      v.project(camera);
+      if (v.z > 1) { el.style.opacity = '0'; return; }
+      el.style.opacity = '1';
+      el.style.left = `${(v.x * 0.5 + 0.5) * currentW}px`;
+      el.style.top = `${(-v.y * 0.5 + 0.5) * currentH}px`;
+    }
+
+    solveCircuitPhysics();
+    snapDisplayToTargets();
+    rebuildTrackAndGadgets();
+    initCarsForMode();
+    updateUIReadouts();
+    handleResize();
+    statusEl.style.display = 'none';
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      handleResize();
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      controls.update();
+
+      // 1. Smooth Hydraulic / Energy Glide (Zero Sudden Snapping!)
+      const targets = getTargetGeomPotentials();
+      const targetBridge = state.switchClosed ? 0.0 : 0.62;
+      const targetEnergized = state.switchClosed ? 1.0 : 0.0;
+
+      const errGeom = Math.max(
+        Math.abs(state.dispVpeak - targets.tPeak),
+        Math.abs(state.dispVterm - targets.tTerm),
+        Math.abs(state.dispVafterSw - targets.tAfterSw),
+        Math.abs(state.dispVmid - targets.tMid),
+        Math.abs(state.dispBridgeAngle - targetBridge),
+        Math.abs(state.energizedFactor - targetEnergized)
+      );
+
+      if (errGeom > 0.002) {
+        const rate = 1 - Math.exp(-5.2 * dt);
+        state.dispVpeak += (targets.tPeak - state.dispVpeak) * rate;
+        state.dispVterm += (targets.tTerm - state.dispVterm) * rate;
+        state.dispVafterSw += (targets.tAfterSw - state.dispVafterSw) * rate;
+        state.dispVmid += (targets.tMid - state.dispVmid) * rate;
+        state.dispBridgeAngle += (targetBridge - state.dispBridgeAngle) * rate;
+        state.energizedFactor += (targetEnergized - state.energizedFactor) * rate;
+
+        if (errGeom < 0.006) snapDisplayToTargets();
+        rebuildTrackAndGadgets();
+      }
+
+      // 2. Advance Cars & Detect Physical Contact with Internal (r) & External (R1, R2) Wheels
+      let intPushDs = 0.0, gate1PushDs = 0.0, gate2PushDs = 0.0;
+
+      if (state.mode !== 'parallel') {
+        const L = mainLoopPath.getLength();
+        const ds = KV * state.I * dt;
+
+        for (const c of carPool) {
+          c.s = ((c.s + ds) % L + L) % L;
+          placeCarAtS(c, mainLoopPath, false);
+
+          if (ds > 0) {
+            const p = c.mesh.position;
+            if (internalDragGate && internalDragGate.active && Math.abs(p.x - internalDragGate.x) < 0.45 && Math.abs(p.z - internalDragGate.z) < internalDragGate.contactHalfZ) {
+              intPushDs = Math.max(intPushDs, ds);
+            }
+            if (loadGate1 && Math.abs(p.x - loadGate1.x) < 0.45 && Math.abs(p.z - loadGate1.z) < loadGate1.contactHalfZ) {
+              gate1PushDs = Math.max(gate1PushDs, ds);
+            }
+            if (loadGate2 && Math.abs(p.x - loadGate2.x) < 0.45 && Math.abs(p.z - loadGate2.z) < loadGate2.contactHalfZ) {
+              gate2PushDs = Math.max(gate2PushDs, ds);
+            }
+          }
+        }
+      } else {
+        const Lt = parallelTrunkPath.getLength();
+        const Lb1 = parallelB1Path.getLength();
+        const Lb2 = parallelB2Path.getLength();
+
+        const dsTrunk = KV * state.I * dt;
+        const dsB1 = KV * state.I1 * dt;
+        const dsB2 = KV * state.I2 * dt;
+
+        for (const c of carPool) {
+          if (c.seg === 'trunk') {
+            c.s = Math.min(Lt + 1.0, c.s + dsTrunk);
+            if (c.s >= Lt && state.I > 1e-5) {
+              const rem = c.s - Lt;
+              state.splitAccum += state.I1 / state.I;
+              if (state.splitAccum >= 1.0) {
+                state.splitAccum -= 1.0;
+                c.seg = 'b1';
+                c.s = rem * (state.I1 / state.I);
+              } else {
+                c.seg = 'b2';
+                c.s = rem * (state.I2 / state.I);
+              }
+            }
+          } else if (c.seg === 'b1') {
+            c.s += dsB1;
+            if (c.s >= Lb1 && state.I1 > 1e-5) {
+              const rem = c.s - Lb1;
+              c.seg = 'trunk';
+              c.s = rem * (state.I / state.I1);
+            }
+          } else {
+            c.s += dsB2;
+            if (c.s >= Lb2 && state.I2 > 1e-5) {
+              const rem = c.s - Lb2;
+              c.seg = 'trunk';
+              c.s = rem * (state.I / state.I2);
+            }
+          }
+        }
+
+        if (state.I > 0.001) {
+          const segDefs = [['trunk', Lt], ['b1', Lb1], ['b2', Lb2]];
+          for (let d = 0; d < segDefs.length; d++) {
+            const sName = segDefs[d][0], sLen = segDefs[d][1];
+            const list = carPool.filter(x => x.seg === sName).sort((a, b) => a.s - b.s);
+            const minGap = 1.38;
+            for (let k = 0; k < list.length - 1; k++) {
+              const diff = list[k + 1].s - list[k].s;
+              if (diff < minGap) {
+                const corr = (minGap - diff) * 0.22;
+                list[k].s = Math.max(0.02, list[k].s - corr);
+                list[k + 1].s = Math.min(sLen - 0.02, list[k + 1].s + corr);
+              }
+            }
+          }
+        }
+
+        for (const c of carPool) {
+          if (c.seg === 'trunk') {
+            c.s = Math.min(Lt - 0.01, Math.max(0.01, c.s));
+            placeCarAtS(c, parallelTrunkPath, false);
+            if (dsTrunk > 0 && internalDragGate && internalDragGate.active) {
+              const p = c.mesh.position;
+              if (Math.abs(p.x - internalDragGate.x) < 0.45 && Math.abs(p.z - internalDragGate.z) < internalDragGate.contactHalfZ) {
+                intPushDs = Math.max(intPushDs, dsTrunk);
+              }
+            }
+          } else if (c.seg === 'b1') {
+            c.s = Math.min(Lb1 - 0.01, Math.max(0.01, c.s));
+            placeCarAtS(c, parallelB1Path, true);
+            if (dsB1 > 0 && loadGate1) {
+              const p = c.mesh.position;
+              if (Math.abs(p.x - loadGate1.x) < 0.45 && Math.abs(p.z - loadGate1.z) < loadGate1.contactHalfZ) {
+                gate1PushDs = Math.max(gate1PushDs, dsB1);
+              }
+            }
+          } else {
+            c.s = Math.min(Lb2 - 0.01, Math.max(0.01, c.s));
+            placeCarAtS(c, parallelB2Path, true);
+            if (dsB2 > 0 && loadGate2) {
+              const p = c.mesh.position;
+              if (Math.abs(p.x - loadGate2.x) < 0.45 && Math.abs(p.z - loadGate2.z) < loadGate2.contactHalfZ) {
+                gate2PushDs = Math.max(gate2PushDs, dsB2);
+              }
+            }
+          }
+        }
+      }
+
+      const contactRadius = 0.48;
+
+      // 3. Drive Battery Internal Resistance Drag Wheel & Radiator Fins
+      if (internalDragGate && internalDragGate.active) {
+        if (intPushDs > 0) {
+          state.rotIntR += intPushDs / contactRadius;
+          internalDragGate.paddleWheel.rotation.x = state.rotIntR;
+          state.heatGlowInt += (Math.min(2.5, state.Pr * 0.45) * 1.2 - state.heatGlowInt) * Math.min(1, 9.0 * dt);
+        } else {
+          state.heatGlowInt *= Math.exp(-2.8 * dt);
+        }
+        mats.intResGlow.emissiveIntensity = state.heatGlowInt;
+      } else {
+        state.heatGlowInt *= Math.exp(-4.0 * dt);
+        mats.intResGlow.emissiveIntensity = 0;
+      }
+
+      // 4. Drive External Load 1 (Helicopter Turbine) & Load 2 (Dynamo Lamp)
+      if (loadGate1) {
+        if (gate1PushDs > 0) {
+          state.rotGate1 -= gate1PushDs / contactRadius;
+          loadGate1.paddleWheel.rotation.x = state.rotGate1;
+          loadGate1.sideGear.rotation.x = state.rotGate1;
+
+          const targetOmega = Math.sqrt(state.P1_useful) * 4.8;
+          state.heliOmega += (targetOmega * 1.25 - state.heliOmega) * Math.min(1, 9.0 * dt);
+          state.heatGlow1 += (Math.min(2.2, state.P1_heat * 0.28) * 1.15 - state.heatGlow1) * Math.min(1, 8.0 * dt);
+        } else {
+          const coastDecay = state.I1 > 0.001 ? 1.8 : 4.2;
+          state.heliOmega *= Math.exp(-coastDecay * dt);
+          state.heatGlow1 *= Math.exp(-2.5 * dt);
+        }
+        state.heliAngle += state.heliOmega * dt;
+        loadGate1.driveShaft.rotation.y = state.heliAngle * 0.5;
+        loadGate1.heliBlades.rotation.y = state.heliAngle;
+        mats.resistorGlow1.emissiveIntensity = state.heatGlow1;
+      }
+
+      if (loadGate2) {
+        if (gate2PushDs > 0) {
+          state.rotGate2 -= gate2PushDs / contactRadius;
+          loadGate2.paddleWheel.rotation.x = state.rotGate2;
+          loadGate2.sideGear.rotation.x = state.rotGate2;
+
+          const targetGlow = Math.min(3.0, state.P2_useful * 0.52);
+          state.lampGlow += (targetGlow * 1.2 - state.lampGlow) * Math.min(1, 9.5 * dt);
+          state.heatGlow2 += (Math.min(2.2, state.P2_heat * 0.28) * 1.15 - state.heatGlow2) * Math.min(1, 8.0 * dt);
+        } else {
+          const lampDecay = state.I2 > 0.001 ? 2.0 : 5.0;
+          state.lampGlow *= Math.exp(-lampDecay * dt);
+          state.heatGlow2 *= Math.exp(-2.5 * dt);
+        }
+        mats.lampBulbMat.emissiveIntensity = 0.06 + state.lampGlow;
+        loadGate2.pointLight.intensity = state.lampGlow * 1.8;
+        mats.resistorGlow2.emissiveIntensity = state.heatGlow2;
+      }
+
+      // 5. Animate Green Battery Conveyor Belt & Top Drive Drum
+      if (state.I > 0.001) {
+        for (const cleat of conveyorTreads) {
+          cleat.userData.baseFrac = (cleat.userData.baseFrac + state.I * 0.24 * dt) % 1;
+          cleat.position.z = (0.5 - cleat.userData.baseFrac) * cleat.userData.rampHyp;
+        }
+        if (elevatorTopDrum) elevatorTopDrum.rotation.x += state.I * 2.2 * dt;
+      }
+
+      if (openGapCurtain) {
+        openGapCurtain.material.opacity = 0.26 + 0.1 * Math.sin(performance.now() * 0.005);
+      }
+
+      // 6. Project Floating 3D Badges
+      if (state.showTags) {
+        projectLabel('tagPeak', -7.8, vToY(state.dispVpeak) + 0.65, -1.1);
+        projectLabel('tagIntR', -7.8, vToY(0.5 * (state.dispVpeak + state.dispVterm)) + 1.35, -2.45);
+        projectLabel('tagTerm', -6.8, vToY(state.dispVterm) + 1.15, -4.2);
+        projectLabel('tagOpenGap', -1.1, vToY(state.dispVterm) + 0.85, -5.0);
+        projectLabel('tagAfterSw', 1.6, vToY(state.dispVafterSw) + 0.55, -5.0);
+        projectLabel('tagZero', -2.0, vToY(0) + 1.15, 3.8);
+        if (state.mode === 'series') {
+          projectLabel('tagMid', 6.4, vToY(state.dispVmid) + 0.65, -0.5);
+        } else if (state.mode === 'parallel') {
+          projectLabel('tagSplit', 2.8, vToY(state.dispVafterSw) + 0.72, -5.0);
+          projectLabel('tagMerge', 2.8, vToY(0) + 0.72, 3.8);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  } catch (err) {
+    statusEl.style.display = 'block';
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = '3D Render Error: ' + err.message;
+    console.error(err);
+  }
+})();
+</script>
+</body>
+</html>
